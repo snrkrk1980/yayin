@@ -247,7 +247,7 @@ function Building({ b, i, max, delay, x, w, ground, maxH }) {
     </div>
     ${b.base && html`<div style=${{ position: "absolute", left: -6, right: -6, bottom: 0, height: h * (b.base / b.value), borderTop: `2px dashed ${C.amber}`,
       opacity: interpolate(frame - delay, [30, 45], [0, 1], clamp), pointerEvents: "none" }}>
-      <span style=${{ position: "absolute", right: 10, top: 6, padding: "2px 6px", borderRadius: 4, background: "rgba(4,6,12,.85)", font: `600 16px/1 ${HEAD}`, color: C.amber, letterSpacing: "0.06em" }}>2025</span>
+      <span style=${{ position: "absolute", right: 10, top: 6, padding: "2px 6px", borderRadius: 4, background: "rgba(4,6,12,.85)", font: `600 16px/1 ${HEAD}`, color: C.amber, letterSpacing: "0.06em" }}>${b.baseLabel || "2025"}</span>
     </div>`}
     <div style=${{ position: "absolute", left: -20, right: -20, bottom: "100%", marginBottom: 20 + Math.max(0, h * ((b.base || 0) / b.value - 1)), textAlign: "center", opacity: rise }}>
       <${Num} n=${b} delay=${delay + 6} style=${{ font: `600 54px/1 ${HEAD}`, letterSpacing: "-0.03em" }} />
@@ -366,7 +366,7 @@ function CFlow({ s, meta, index, total }) {
           <span><span style=${{ display: "inline-block", width: 22, height: 0, borderTop: `4px dashed ${C.teal}`, verticalAlign: "middle", marginRight: 8 }} />${s.growthLegend || "Sales growth"}</span>
         <//>`}
       </div>
-      <div style=${{ position: "absolute", left: 760, right: 0, top: 260, display: "flex", flexDirection: "column", gap: tight ? 16 : 24 }}>
+      <div style=${{ position: "absolute", left: 760, right: 0, top: 260, ...(s.split ? {} : { bottom: 40, justifyContent: "center", gap: 36 }), display: "flex", flexDirection: "column", ...(s.split ? { gap: tight ? 16 : 24 } : {}) }}>
         ${(s.split || []).map((sp, i) => {
           const p = useT(40 + i * 12, 50);
           const mx = Math.max(sp.from, sp.to);
@@ -1368,7 +1368,11 @@ function CTeam({ s, meta, index, total }) {
   });
   const lineY = 368, headTop = 392, memTop = 512;
   const grow = useT(14, 30);
-  const x0 = cols.length ? cols[0].cx : 960, x1 = cols.length ? cols[cols.length - 1].cx : 960;
+  // dotted:true -> kesikli cizgiyle bagli ekip (dogrudan bagli degil): kesikli baglanti ve kesikli cerceve
+  const solid = cols.filter((t) => !t.dotted);
+  const x0 = cols.length ? cols[0].cx : 960, x1 = solid.length ? solid[solid.length - 1].cx : 960;
+  const xd = cols.length ? cols[cols.length - 1].cx : x1;
+  const dash = useT(44, 20);
   let k = 0;
   return html`<${Frame} dark=${true}>
     <div style=${pad}>
@@ -1381,20 +1385,22 @@ function CTeam({ s, meta, index, total }) {
     <//>`}
     <div style=${{ position: "absolute", left: 958, top: 336, width: 3, height: (lineY - 336) * grow, background: "rgba(255,255,255,.35)" }} />
     <div style=${{ position: "absolute", left: 960 - (960 - x0) * grow, top: lineY, width: (x1 - x0) * grow, height: 3, background: "rgba(255,255,255,.35)" }} />
-    ${cols.map((t, i) => html`<div key=${"v" + i} style=${{ position: "absolute", left: t.cx - 1, top: lineY, width: 3,
-      height: (headTop - lineY) * useT(30 + i * 3, 14), background: t.color || C.green }} />`)}
+    ${xd > x1 && html`<div style=${{ position: "absolute", left: x1, top: lineY, width: (xd - x1) * dash, height: 0, borderTop: "3px dashed rgba(255,255,255,.45)" }} />`}
+    ${cols.map((t, i) => html`<div key=${"v" + i} style=${t.dotted
+      ? { position: "absolute", left: t.cx - 1, top: lineY, width: 0, height: (headTop - lineY) * useT(50, 14), borderLeft: `3px dashed ${t.color || C.green}` }
+      : { position: "absolute", left: t.cx - 1, top: lineY, width: 3, height: (headTop - lineY) * useT(30 + i * 3, 14), background: t.color || C.green }} />`)}
     ${cols.map((t, i) => {
       const c = t.color || C.green;
       return html`<div key=${i}>
         <${Pop} delay=${30 + i * 5} style=${{ position: "absolute", left: t.x, top: headTop, width: t.w, height: 104, borderRadius: 16,
-          border: `1.5px solid ${c}`, background: `${c}1a`, padding: "14px 18px", boxSizing: "border-box" }}>
+          border: `1.5px ${t.dotted ? "dashed" : "solid"} ${c}`, background: `${c}1a`, padding: "14px 18px", boxSizing: "border-box" }}>
           <div style=${{ font: `600 14px/1 ${HEAD}`, letterSpacing: ".14em", color: c, textTransform: "uppercase" }}>${t.team}</div>
           <div style=${{ marginTop: 10, font: `600 26px/1.05 ${HEAD}` }}>${t.head}</div>
           <div style=${{ marginTop: 6, font: `400 15px/1.2 ${BODY}`, color: muted }}>${t.role}</div>
         <//>
         <div style=${{ position: "absolute", left: t.x, top: memTop, width: t.w, display: "grid", gridTemplateColumns: `repeat(${t.span}, 1fr)`, gap: 10 }}>
           ${(t.members || []).map((m, mi) => html`<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${24} style=${{ ...glass, borderRadius: 12,
-            borderLeft: `3px solid ${c}`, padding: "10px 12px" }}>
+            ...(m.dotted ? { border: `1.5px dashed ${c}` } : { borderLeft: `3px solid ${c}` }), padding: "10px 12px" }}>
             <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
               <span style=${{ font: `600 20px/1.15 ${HEAD}` }}>${m.name}</span>
               ${m.city && html`<span style=${{ font: `500 13px/1 ${BODY}`, color: c, whiteSpace: "nowrap" }}>${m.city}</span>`}
