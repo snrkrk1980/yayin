@@ -1243,46 +1243,55 @@ function CGap({ s, meta, index, total }) {
 }
 
 // ---------- 21. bolge ekonomisi: Turkiye makas + diger ulkeler ----------
-function CRegion({ s, meta, index, total }) {
+// Ana bolge karti: etiket, baslik, iki cubuk (maliyet vs kur), fark cumlesi, KPI'lar, maddeler.
+// w = kart genisligi; cubuk alani buna gore kucelir, yuzde etiketi kartin icinde kalir. Negatif deger desteklenir.
+function RegionMain({ m, x, w, delay = 12 }) {
   const frame = useCurrentFrame();
-  const tr = s.main || {};
-  const bars = tr.bars || [];
-  const bmax = Math.max(...bars.map((b) => b.value), 1);
-  const BW = 520;
+  const bars = m.bars || [];
+  const bmax = Math.max(...bars.map((b) => Math.abs(b.value)), 1);
+  const col0 = m.color || RED;
+  const BW = Math.max(220, w - 72 - 238 - 150);
+  return html`<${Pop} delay=${delay} style=${{ ...glass, position: "absolute", left: x, top: 250, width: w, bottom: 150, padding: "28px 36px", borderColor: `${col0}66`, boxSizing: "border-box" }}>
+    <${Label} style=${{ color: col0 }}>${m.tag}<//>
+    <div style=${{ marginTop: 8, font: `600 34px/1.2 ${HEAD}` }}>${m.headline}</div>
+    <div style=${{ marginTop: 26, display: "flex", flexDirection: "column", gap: 16 }}>
+      ${bars.map((b, i) => {
+        const p = Math.min(1, spring({ frame: frame - delay - 18 - i * 14, fps: FPS, config: { damping: 16, stiffness: 70 } }));
+        const col = b.color || (i === 0 ? col0 : C.teal);
+        const bw = (Math.abs(b.value) / bmax) * BW * p;
+        return html`<div key=${i} style=${{ display: "flex", alignItems: "center", gap: 18 }}>
+          <span style=${{ width: 220, flexShrink: 0, font: `500 19px/1.25 ${BODY}`, color: muted }}>${b.label}</span>
+          <div style=${{ position: "relative", width: BW, height: 44 }}>
+            <div style=${{ position: "absolute", left: 0, top: 0, bottom: 0, width: bw, borderRadius: 10,
+              background: `linear-gradient(90deg, ${col}33, ${col})`, boxShadow: `0 0 24px ${col}55` }} />
+            <span style=${{ position: "absolute", left: bw + 12, top: "50%", transform: "translateY(-50%)", font: `600 32px/1 ${HEAD}`, color: col, whiteSpace: "nowrap" }}>${b.value < 0 ? "−" : "+"}${fmt(Math.abs(b.value) * p, 1)}%</span>
+          </div>
+        </div>`;
+      })}
+      ${m.gap && html`<${Fade} delay=${delay + 58} style=${{ marginLeft: 238, font: `600 22px/1.3 ${HEAD}`, color: m.gapColor || C.amber }}>${m.gap}<//>`}
+    </div>
+    <div style=${{ marginTop: 26, display: "grid", gridTemplateColumns: `repeat(${(m.kpis || []).length}, 1fr)`, gap: 18 }}>
+      ${(m.kpis || []).map((k, i) => html`<${Pop} key=${i} delay=${delay + 48 + i * 8}>
+        <${Num} n=${k} delay=${delay + 52 + i * 8} style=${{ font: `600 44px/1 ${HEAD}`, letterSpacing: "-0.03em", color: "#fff" }} />
+        <div style=${{ marginTop: 6, font: `400 17px/1.3 ${BODY}`, color: muted }}>${k.label}</div>
+      <//>`)}
+    </div>
+    <div style=${{ marginTop: 22, display: "flex", flexDirection: "column", gap: 8 }}>
+      ${(m.points || []).map((pt, i) => html`<div key=${i} style=${{ display: "flex", gap: 12, font: `400 20px/1.35 ${BODY}`, opacity: useT(delay + 68 + i * 6, 14) }}>
+        <span style=${{ color: col0 }}>›</span><span>${pt}</span></div>`)}
+    </div>
+  <//>`;
+}
+// s.main + s.others (eski duzen: buyuk kart + sagda kucuk kartlar) veya s.mains (esit genislikte yan yana ana kartlar)
+function CRegion({ s, meta, index, total }) {
+  const mains = s.mains || null;
+  const g = 30, n = mains ? mains.length : 1, w = mains ? (1680 - g * (n - 1)) / n : 900;
   return html`<${Frame} dark=${true}>
     <div style=${pad}>
       <${Head} s=${s} size=${58} max=${1600} />
     </div>
-    <${Pop} delay=${12} style=${{ ...glass, position: "absolute", left: 120, top: 250, width: 900, bottom: 150, padding: "28px 36px", borderColor: `${RED}66` }}>
-      <${Label} style=${{ color: RED }}>${tr.tag}<//>
-      <div style=${{ marginTop: 8, font: `600 34px/1.2 ${HEAD}` }}>${tr.headline}</div>
-      <div style=${{ marginTop: 26, display: "flex", flexDirection: "column", gap: 16 }}>
-        ${bars.map((b, i) => {
-          const p = spring({ frame: frame - 30 - i * 14, fps: FPS, config: { damping: 16, stiffness: 70 } });
-          const col = i === 0 ? RED : C.teal;
-          return html`<div key=${i} style=${{ display: "flex", alignItems: "center", gap: 18 }}>
-            <span style=${{ width: 220, font: `500 19px/1.25 ${BODY}`, color: muted }}>${b.label}</span>
-            <div style=${{ position: "relative", width: BW, height: 44 }}>
-              <div style=${{ position: "absolute", left: 0, top: 0, bottom: 0, width: (b.value / bmax) * BW * Math.min(1, p), borderRadius: 10,
-                background: `linear-gradient(90deg, ${col}33, ${col})`, boxShadow: `0 0 24px ${col}55` }} />
-              <span style=${{ position: "absolute", left: (b.value / bmax) * BW * Math.min(1, p) + 12, top: "50%", transform: "translateY(-50%)", font: `600 32px/1 ${HEAD}`, color: col }}>+${fmt(b.value * Math.min(1, p), 1)}%</span>
-            </div>
-          </div>`;
-        })}
-        ${tr.gap && html`<${Fade} delay=${70} style=${{ marginLeft: 238, font: `600 22px/1.3 ${HEAD}`, color: C.amber }}>${tr.gap}<//>`}
-      </div>
-      <div style=${{ marginTop: 26, display: "grid", gridTemplateColumns: `repeat(${(tr.kpis || []).length}, 1fr)`, gap: 18 }}>
-        ${(tr.kpis || []).map((k, i) => html`<${Pop} key=${i} delay=${60 + i * 8}>
-          <${Num} n=${k} delay=${64 + i * 8} style=${{ font: `600 44px/1 ${HEAD}`, letterSpacing: "-0.03em", color: "#fff" }} />
-          <div style=${{ marginTop: 6, font: `400 17px/1.3 ${BODY}`, color: muted }}>${k.label}</div>
-        <//>`)}
-      </div>
-      <div style=${{ marginTop: 22, display: "flex", flexDirection: "column", gap: 8 }}>
-        ${(tr.points || []).map((pt, i) => html`<div key=${i} style=${{ display: "flex", gap: 12, font: `400 20px/1.35 ${BODY}`, opacity: useT(80 + i * 6, 14) }}>
-          <span style=${{ color: RED }}>›</span><span>${pt}</span></div>`)}
-      </div>
-    <//>
-    <div style=${{ position: "absolute", left: 1050, right: 120, top: 250, bottom: 150, display: "flex", flexDirection: "column", gap: 16 }}>
+    ${(mains || [s.main || {}]).map((m, i) => html`<${RegionMain} key=${i} m=${m} x=${120 + i * (w + g)} w=${w} delay=${12 + i * 14} />`)}
+    ${!mains && html`<div style=${{ position: "absolute", left: 1050, right: 120, top: 250, bottom: 150, display: "flex", flexDirection: "column", gap: 16 }}>
       ${(s.others || []).map((o, i) => html`<${Pop} key=${i} delay=${30 + i * 10} style=${{ ...glass, flex: 1, padding: "18px 26px" }}>
         <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
           <${Label} style=${{ color: o.color || C.amber }}>${o.tag}<//>
@@ -1292,7 +1301,7 @@ function CRegion({ s, meta, index, total }) {
         ${(o.points || []).map((pt, k) => html`<div key=${k} style=${{ marginTop: 6, display: "flex", gap: 10, font: `400 18px/1.32 ${BODY}` }}>
           <span style=${{ color: o.color || C.amber }}>›</span><span>${pt}</span></div>`)}
       <//>`)}
-    </div>
+    </div>`}
     ${s.source && html`<div style=${{ position: "absolute", left: 120, right: 120, bottom: 112, font: `400 14px/1.3 ${BODY}`, color: "rgba(255,255,255,.4)" }}>${s.source}</div>`}
     <${Footer} index=${index} total=${total} title=${meta.title} />
   <//>`;
