@@ -1366,7 +1366,9 @@ function CTeam({ s, meta, index, total }) {
     at += span;
     return { ...t, span, x, w, cx: x + w / 2 };
   });
-  const lineY = 368, headTop = 392, memTop = 512;
+  // compact:true -> uyeler tek satir (ad, sehir, sag tarafta deger m.value, istege bagli m.tag rozeti); uzun listeler sigar
+  const cp = !!s.compact;
+  const lineY = 368, headTop = 392, headH = cp ? 96 : 104, memTop = cp ? headTop + headH + 16 : 512;
   const grow = useT(14, 30);
   // dotted:true -> kesikli cizgiyle bagli ekip (dogrudan bagli degil): kesikli baglanti ve kesikli cerceve
   const solid = cols.filter((t) => !t.dotted);
@@ -1392,14 +1394,20 @@ function CTeam({ s, meta, index, total }) {
     ${cols.map((t, i) => {
       const c = t.color || C.green;
       return html`<div key=${i}>
-        <${Pop} delay=${30 + i * 5} style=${{ position: "absolute", left: t.x, top: headTop, width: t.w, height: 104, borderRadius: 16,
+        <${Pop} delay=${30 + i * 5} style=${{ position: "absolute", left: t.x, top: headTop, width: t.w, height: headH, borderRadius: 16,
           border: `1.5px ${t.dotted ? "dashed" : "solid"} ${c}`, background: `${c}1a`, padding: "14px 18px", boxSizing: "border-box" }}>
           <div style=${{ font: `600 14px/1 ${HEAD}`, letterSpacing: ".14em", color: c, textTransform: "uppercase" }}>${t.team}</div>
           <div style=${{ marginTop: 10, font: `600 26px/1.05 ${HEAD}` }}>${t.head}</div>
           <div style=${{ marginTop: 6, font: `400 15px/1.2 ${BODY}`, color: muted }}>${t.role}</div>
         <//>
-        <div style=${{ position: "absolute", left: t.x, top: memTop, width: t.w, display: "grid", gridTemplateColumns: `repeat(${t.span}, 1fr)`, gap: 10 }}>
-          ${(t.members || []).map((m, mi) => html`<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${24} style=${{ ...glass, borderRadius: 12,
+        <div style=${{ position: "absolute", left: t.x, top: memTop, width: t.w, display: "grid", gridTemplateColumns: `repeat(${t.span}, 1fr)`, gap: cp ? 7 : 10 }}>
+          ${(t.members || []).map((m, mi) => cp ? html`<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${18} style=${{ ...glass, borderRadius: 10,
+            borderLeft: `3px solid ${c}`, padding: "8px 14px", display: "flex", alignItems: "baseline", gap: 10 }}>
+            <span style=${{ font: `600 19px/1.15 ${HEAD}`, whiteSpace: "nowrap" }}>${m.name}</span>
+            ${m.tag && html`<span style=${{ font: `600 12px/1 ${BODY}`, color: "#0b1622", background: c, borderRadius: 6, padding: "3px 7px", whiteSpace: "nowrap" }}>${m.tag}</span>`}
+            ${m.city && html`<span style=${{ font: `400 13px/1 ${BODY}`, color: muted, whiteSpace: "nowrap" }}>${m.city}</span>`}
+            <span style=${{ marginLeft: "auto", font: `600 19px/1.15 ${HEAD}`, color: c, whiteSpace: "nowrap" }}>${m.value}</span>
+          <//>` : html`<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${24} style=${{ ...glass, borderRadius: 12,
             ...(m.dotted ? { border: `1.5px dashed ${c}` } : { borderLeft: `3px solid ${c}` }), padding: "10px 12px" }}>
             <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
               <span style=${{ font: `600 20px/1.15 ${HEAD}` }}>${m.name}</span>
@@ -1410,7 +1418,7 @@ function CTeam({ s, meta, index, total }) {
         </div>
       </div>`;
     })}
-    ${s.note && html`<${Fade} delay=${90} style=${{ position: "absolute", left: 120, bottom: 112, font: `400 17px/1.4 ${BODY}`, color: muted }}>${s.note}<//>`}
+    ${s.note && html`<${Fade} delay=${90} style=${{ position: "absolute", left: 120, ...(cp ? { right: 120 } : {}), bottom: 112, font: `400 17px/1.4 ${BODY}`, color: muted }}>${s.note}<//>`}
     <${Footer} index=${index} total=${total} title=${meta.title} />
   <//>`;
 }
