@@ -1409,7 +1409,7 @@ function CTeam({ s, meta, index, total }) {
             <span style=${{ marginLeft: "auto", font: `600 19px/1.15 ${HEAD}`, color: c, whiteSpace: "nowrap" }}>${m.value}</span>
           <//>` : html`<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${24} style=${{ ...glass, borderRadius: 12,
             ...(m.dotted ? { border: `1.5px dashed ${c}` } : { borderLeft: `3px solid ${c}` }), padding: "10px 12px" }}>
-            <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+            <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", columnGap: 8, rowGap: 2 }}>
               <span style=${{ font: `600 20px/1.15 ${HEAD}` }}>${m.name}</span>
               ${m.city && html`<span style=${{ font: `500 13px/1 ${BODY}`, color: c, whiteSpace: "nowrap" }}>${m.city}</span>`}
             </div>
