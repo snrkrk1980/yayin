@@ -1,7 +1,7 @@
 // "corridor" slayt tipleri: veri gorsellestirmesi agirlikli, her slayt kendi Remotion animasyonuyla.
 // Slayt metinleri ve rakamlar bu dosyada DEGIL, sunumun index.html dosyasindaki deck-data blogunda durur.
 // Tipler: c-cover, c-map, c-skyline, c-section, c-flow, c-tr-map, c-race, c-strip, c-funnel,
-//         c-gauges, c-orbit, c-plays, c-road, c-country, c-stairs, c-bubbles, c-heat, c-priorities
+//         c-gauges, c-orbit, c-plays, c-road, c-country, c-stairs, c-bubbles, c-heat, c-priorities, c-team, c-roles
 import React from "react";
 import { useCurrentFrame, interpolate, spring, Easing } from "remotion";
 import {
@@ -1344,6 +1344,92 @@ function COrg({ s, meta, index, total }) {
   <//>`;
 }
 
+// ---------- 24. ekip semasi: lider -> ekipler (ekip basi karti + uyeler; span:2 genis sutun) ----------
+// s.leader {role,name} · s.teams [{team, head, role, color, span, members:[{name, role, city}]}] · s.note
+function CTeam({ s, meta, index, total }) {
+  const teams = s.teams || [];
+  const g = 18, L = 120, W = 1680;
+  const U = teams.reduce((a, t) => a + (t.span || 1), 0);
+  const u = (W - g * (U - 1)) / U;
+  let at = 0;
+  const cols = teams.map((t) => {
+    const span = t.span || 1, x = L + at * (u + g), w = span * u + (span - 1) * g;
+    at += span;
+    return { ...t, span, x, w, cx: x + w / 2 };
+  });
+  const lineY = 368, headTop = 392, memTop = 512;
+  const grow = useT(14, 30);
+  const x0 = cols.length ? cols[0].cx : 960, x1 = cols.length ? cols[cols.length - 1].cx : 960;
+  let k = 0;
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}>
+      <${Head} s=${s} size=${54} max=${1300} />
+    </div>
+    ${s.leader && html`<${Pop} delay=${8} style=${{ position: "absolute", left: 960 - 280, top: 250, width: 560, height: 86, borderRadius: 16,
+      border: `1.5px solid ${C.green}`, background: "rgba(0,228,135,.10)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+      <div style=${{ font: `600 14px/1 ${HEAD}`, letterSpacing: ".16em", color: C.green, textTransform: "uppercase" }}>${s.leader.role}</div>
+      <div style=${{ marginTop: 8, font: `600 30px/1 ${HEAD}` }}>${s.leader.name}</div>
+    <//>`}
+    <div style=${{ position: "absolute", left: 958, top: 336, width: 3, height: (lineY - 336) * grow, background: "rgba(255,255,255,.35)" }} />
+    <div style=${{ position: "absolute", left: 960 - (960 - x0) * grow, top: lineY, width: (x1 - x0) * grow, height: 3, background: "rgba(255,255,255,.35)" }} />
+    ${cols.map((t, i) => html`<div key=${"v" + i} style=${{ position: "absolute", left: t.cx - 1, top: lineY, width: 3,
+      height: (headTop - lineY) * useT(30 + i * 3, 14), background: t.color || C.green }} />`)}
+    ${cols.map((t, i) => {
+      const c = t.color || C.green;
+      return html`<div key=${i}>
+        <${Pop} delay=${30 + i * 5} style=${{ position: "absolute", left: t.x, top: headTop, width: t.w, height: 104, borderRadius: 16,
+          border: `1.5px solid ${c}`, background: `${c}1a`, padding: "14px 18px", boxSizing: "border-box" }}>
+          <div style=${{ font: `600 14px/1 ${HEAD}`, letterSpacing: ".14em", color: c, textTransform: "uppercase" }}>${t.team}</div>
+          <div style=${{ marginTop: 10, font: `600 26px/1.05 ${HEAD}` }}>${t.head}</div>
+          <div style=${{ marginTop: 6, font: `400 15px/1.2 ${BODY}`, color: muted }}>${t.role}</div>
+        <//>
+        <div style=${{ position: "absolute", left: t.x, top: memTop, width: t.w, display: "grid", gridTemplateColumns: `repeat(${t.span}, 1fr)`, gap: 10 }}>
+          ${(t.members || []).map((m, mi) => html`<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${24} style=${{ ...glass, borderRadius: 12,
+            borderLeft: `3px solid ${c}`, padding: "10px 12px" }}>
+            <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+              <span style=${{ font: `600 20px/1.15 ${HEAD}` }}>${m.name}</span>
+              ${m.city && html`<span style=${{ font: `500 13px/1 ${BODY}`, color: c, whiteSpace: "nowrap" }}>${m.city}</span>`}
+            </div>
+            ${m.role && html`<div style=${{ marginTop: 4, font: `400 15px/1.25 ${BODY}`, color: muted }}>${m.role}</div>`}
+          <//>`)}
+        </div>
+      </div>`;
+    })}
+    ${s.note && html`<${Fade} delay=${90} style=${{ position: "absolute", left: 120, bottom: 112, font: `400 17px/1.4 ${BODY}`, color: muted }}>${s.note}<//>`}
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+
+// ---------- 25. gorev tanimlari: her ekip icin sutun (ekip, yonetici, misyon, sorumluluklar, kurallar) ----------
+// s.roles [{team, head, title, color, mission, owns:[...], rules:[...]}] · s.ownsLabel · s.rulesLabel
+function CRoles({ s, meta, index, total }) {
+  const roles = s.roles || [];
+  const n = Math.max(roles.length, 1), g = 18, W = 1680, cw = (W - g * (n - 1)) / n;
+  const sub = (t, c) => html`<div style=${{ marginTop: 18, font: `600 13px/1 ${HEAD}`, letterSpacing: ".16em", textTransform: "uppercase", color: c }}>${t}</div>`;
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}>
+      <${Head} s=${s} size=${54} max=${1400} />
+    </div>
+    ${roles.map((r, i) => {
+      const c = r.color || C.green, d = 14 + i * 7;
+      return html`<${Pop} key=${i} delay=${d} style=${{ ...glass, position: "absolute", left: 120 + i * (cw + g), top: 262, width: cw, bottom: 120,
+        borderRadius: 18, borderTop: `3px solid ${c}`, padding: "18px 20px", boxSizing: "border-box", overflow: "hidden" }}>
+        <div style=${{ font: `600 13px/1 ${HEAD}`, letterSpacing: ".14em", textTransform: "uppercase", color: c }}>${r.team}</div>
+        <div style=${{ marginTop: 10, font: `600 25px/1.05 ${HEAD}` }}>${r.head}</div>
+        <div style=${{ marginTop: 4, font: `400 15px/1.2 ${BODY}`, color: muted }}>${r.title}</div>
+        <div style=${{ marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,.12)", font: `600 18px/1.3 ${HEAD}`, color: "#fff" }}>${r.mission}</div>
+        ${sub(s.ownsLabel || "Owns", c)}
+        ${(r.owns || []).map((p, k) => html`<div key=${k} style=${{ marginTop: 8, display: "flex", gap: 8, font: `400 16px/1.35 ${BODY}`, color: "rgba(255,255,255,.82)", opacity: useT(d + 12 + k * 3, 14) }}>
+          <span style=${{ color: c, flexShrink: 0 }}>›</span><span>${p}</span></div>`)}
+        ${r.rules && r.rules.length ? sub(s.rulesLabel || "Rules", c) : null}
+        ${(r.rules || []).map((p, k) => html`<div key=${"r" + k} style=${{ marginTop: 8, display: "flex", gap: 8, font: `500 16px/1.35 ${BODY}`, color: "#fff", opacity: useT(d + 26 + k * 3, 14) }}>
+          <span style=${{ color: c, flexShrink: 0 }}>■</span><span>${p}</span></div>`)}
+      <//>`;
+    })}
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+
 // ---------- 23. asamali yol haritasi: fazlar + aralarinda karar kapilari ----------
 function CRoadmap({ s, meta, index, total }) {
   const frame = useCurrentFrame();
@@ -1384,5 +1470,5 @@ registerSlideTypes({
   "c-cover": CCover, "c-map": CMap, "c-skyline": CSkyline, "c-section": CSection, "c-flow": CFlow,
   "c-tr-map": CTrMap, "c-race": CRace, "c-strip": CStrip, "c-funnel": CFunnel, "c-gauges": CGauges,
   "c-orbit": COrbit, "c-plays": CPlays, "c-road": CRoad, "c-country": CCountry, "c-stairs": CStairs,
-  "c-bubbles": CBubbles, "c-heat": CHeat, "c-priorities": CPriorities, "c-cards": CCards, "c-gap": CGap, "c-region": CRegion, "c-org": COrg, "c-roadmap": CRoadmap,
+  "c-bubbles": CBubbles, "c-heat": CHeat, "c-priorities": CPriorities, "c-cards": CCards, "c-gap": CGap, "c-region": CRegion, "c-org": COrg, "c-roadmap": CRoadmap, "c-team": CTeam, "c-roles": CRoles,
 });
