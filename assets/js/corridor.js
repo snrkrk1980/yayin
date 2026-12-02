@@ -403,8 +403,74 @@ function CFlow({ s, meta, index, total }) {
   <//>`;
 }
 
+// Turkiye kiyi ve sinir cizgisi (yaklasik, [boylam, enlem]); s.places olan haritalarda kullanilir
+const TR_SHAPES = [[[29.11,41.23],[28.9,41.29],[28.68,41.35],[28.4,41.45],[28.1,41.63],[28,41.75],[28.05,41.86],[28.02,41.98],[27.8,41.96],[27.55,41.93],[27.3,42.09],[27.05,42.08],[26.95,42],[26.62,41.96],[26.55,41.91],[26.35,41.71],[26.5,41.65],[26.63,41.45],[26.6,41.33],[26.33,41.23],[26.33,41],[26.2,40.88],[26.04,40.73],[26.12,40.6],[26.4,40.63],[26.75,40.64],[26.83,40.6],[26.6,40.47],[26.3,40.35],[26.22,40.2],[26.18,40.05],[26.27,40.1],[26.36,40.2],[26.5,40.3],[26.67,40.41],[26.9,40.5],[27.11,40.61],[27.3,40.72],[27.5,40.82],[27.51,40.96],[27.75,41],[27.96,40.97],[28.25,41.07],[28.45,41.02],[28.57,40.98],[28.82,40.95],[28.97,41.01],[29.03,41.09]],[[29.15,41.22],[29.4,41.2],[29.61,41.18],[29.95,41.15],[30.22,41.19],[30.45,41.12],[30.69,41.1],[31.12,41.09],[31.3,41.18],[31.41,41.29],[31.79,41.46],[32.1,41.6],[32.38,41.75],[32.7,41.83],[33,41.9],[33.35,42],[33.76,41.98],[34.2,41.95],[34.59,41.95],[34.95,42.1],[35.16,42.03],[35.1,41.92],[35.2,41.8],[35.35,41.72],[35.6,41.64],[35.8,41.7],[36,41.73],[36.1,41.55],[36.28,41.4],[36.36,41.28],[36.5,41.34],[36.65,41.38],[36.85,41.35],[37,41.27],[37.29,41.13],[37.5,41.03],[37.69,41.13],[37.88,40.99],[38.1,40.96],[38.39,40.92],[38.6,40.97],[38.81,41.01],[39,41.04],[39.25,41.06],[39.45,41.1],[39.55,41.04],[39.73,41.01],[40,40.97],[40.27,40.95],[40.52,41.03],[40.88,41.18],[41.15,41.3],[41.42,41.4],[41.55,41.52],[41.8,41.43],[42,41.5],[42.3,41.46],[42.5,41.44],[42.6,41.58],[42.85,41.47],[43,41.37],[43.2,41.3],[43.47,41.13],[43.46,40.98],[43.67,40.82],[43.75,40.74],[43.67,40.54],[43.58,40.32],[43.67,40.13],[44,40.02],[44.3,40.03],[44.5,39.97],[44.62,39.8],[44.78,39.71],[44.55,39.71],[44.42,39.45],[44.3,39.38],[44.03,39.38],[44.1,39.15],[44.25,38.85],[44.3,38.6],[44.3,38.4],[44.48,38.35],[44.4,38.1],[44.27,37.9],[44.4,37.85],[44.6,37.72],[44.6,37.4],[44.8,37.17],[44.55,37.14],[44.35,37.04],[44.2,37.1],[44.2,37.25],[44,37.32],[43.8,37.22],[43.6,37.23],[43.3,37.31],[43,37.35],[42.78,37.38],[42.55,37.15],[42.36,37.11],[42.2,37.28],[41.95,37.15],[41.6,37.08],[41.22,37.07],[40.7,37.1],[40.4,36.98],[40.05,36.84],[39.5,36.72],[38.95,36.7],[38.65,36.78],[38.36,36.89],[38.02,36.83],[37.6,36.74],[37.4,36.63],[37.1,36.65],[36.95,36.78],[36.66,36.83],[36.55,36.5],[36.67,36.28],[36.4,36.2],[36.37,36],[36.2,35.95],[36.15,35.83],[35.92,35.93],[35.97,36.07],[35.82,36.2],[35.78,36.32],[35.9,36.43],[36.17,36.59],[36.2,36.75],[36.1,36.88],[35.95,36.85],[35.79,36.75],[35.6,36.63],[35.55,36.57],[35.38,36.55],[35.15,36.6],[34.9,36.72],[34.63,36.79],[34.31,36.6],[34.1,36.4],[34.05,36.28],[33.95,36.28],[33.88,36.31],[33.7,36.13],[33.5,36.14],[33.32,36.14],[33.1,36.07],[32.83,36.02],[32.6,36.07],[32.5,36.1],[32.3,36.25],[32,36.53],[31.7,36.65],[31.39,36.76],[31,36.85],[30.7,36.88],[30.58,36.8],[30.57,36.6],[30.48,36.4],[30.41,36.22],[30.28,36.28],[30.15,36.29],[29.95,36.2],[29.64,36.19],[29.4,36.2],[29.25,36.28],[29.15,36.4],[29.11,36.55],[29.1,36.63],[28.93,36.74],[28.8,36.66],[28.6,36.77],[28.45,36.8],[28.27,36.83],[28.18,36.7],[28.05,36.6],[27.98,36.6],[28.05,36.7],[28.15,36.78],[27.95,36.77],[27.69,36.71],[27.37,36.67],[27.5,36.78],[27.8,36.79],[28.05,36.82],[28.2,36.97],[28.33,37.04],[27.97,37.02],[27.65,36.98],[27.42,37.03],[27.24,36.99],[27.28,37.13],[27.5,37.16],[27.6,37.25],[27.4,37.32],[27.23,37.36],[27.2,37.5],[27,37.66],[27.2,37.72],[27.25,37.86],[27.26,37.98],[27.05,38.03],[26.85,38.08],[26.78,38.2],[26.6,38.1],[26.45,38.2],[26.29,38.28],[26.32,38.4],[26.45,38.38],[26.38,38.55],[26.5,38.67],[26.65,38.5],[26.68,38.38],[26.85,38.36],[27.14,38.42],[26.95,38.48],[26.78,38.55],[26.75,38.67],[26.88,38.75],[26.96,38.83],[26.85,38.93],[26.9,39.07],[26.75,39.22],[26.67,39.31],[26.85,39.45],[26.94,39.56],[26.6,39.54],[26.3,39.47],[26.07,39.48],[26.12,39.65],[26.15,39.8],[26.2,40],[26.4,40.12],[26.5,40.22],[26.69,40.35],[26.95,40.39],[27.3,40.4],[27.5,40.31],[27.75,40.31],[27.79,40.39],[27.7,40.48],[27.9,40.52],[28.03,40.46],[27.97,40.35],[28.2,40.39],[28.4,40.39],[28.65,40.36],[28.88,40.38],[29.15,40.43],[29,40.48],[28.78,40.54],[29,40.64],[29.27,40.66],[29.5,40.71],[29.83,40.72],[29.93,40.76],[29.65,40.77],[29.4,40.77],[29.27,40.82],[29.02,40.97],[29.08,41.1]]];
+const CYPRUS_SHAPE = [[32.28,35.1],[32.55,35.17],[32.7,35.18],[32.9,35.2],[32.92,35.4],[33.32,35.34],[33.65,35.36],[33.95,35.42],[34.25,35.55],[34.59,35.69],[34.4,35.55],[34,35.35],[33.92,35.22],[33.97,35.08],[34.08,34.97],[33.85,34.96],[33.64,34.9],[33.4,34.77],[33.04,34.68],[32.97,34.57],[32.75,34.65],[32.41,34.76],[32.32,34.95]];
+const VAN_SHAPE = [[42.4,38.45],[42.5,38.65],[42.9,38.75],[43.2,38.95],[43.55,38.98],[43.4,38.8],[43.35,38.55],[43.3,38.35],[43,38.35],[42.7,38.35]];
+
+// ---------- 6b. Turkiye haritasi, sehir rozetli: s.places [{name, lon, lat, n:[katman basina sayi], below}] ----------
+function CTrPlaces({ s, meta, index, total }) {
+  const frame = useCurrentFrame();
+  const layers = s.layers || [];
+  const X = 600, Y = 226, W = 1250, H = 700;
+  const proj = projector(s.bounds, W, H);
+  const d = (pts) => pts.map(([lo, la], i) => { const q = proj(lo, la); return `${i ? "L" : "M"}${q[0].toFixed(1)} ${q[1].toFixed(1)}`; }).join(" ") + "Z";
+  const land = TR_SHAPES.map(d).join(" ");
+  const draw = useT(2, 60), fill = useT(26, 30);
+  const CW = 38, CH = 34, GAP = 5;
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}>
+      <${Head} s=${s} size=${62} max=${560} />
+      <div style=${{ position: "absolute", left: 0, top: 330, width: 450, display: "flex", flexDirection: "column", gap: 20 }}>
+        ${layers.map((L, i) => html`<${Pop} key=${i} delay=${40 + i * 20} style=${{ ...glass, padding: "20px 26px", display: "flex", alignItems: "center", gap: 22 }}>
+          <div style=${{ width: 66, height: 60, borderRadius: 14, flexShrink: 0, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center",
+            background: L.dashed ? "rgba(6,14,24,.9)" : L.color, border: L.dashed ? `3px dashed ${L.color}` : "none" }}>
+            <${Counter} to=${L.count} delay=${44 + i * 20} dur=${24} style=${{ font: `600 36px/1 ${HEAD}`, color: L.dashed ? L.color : C.night }} />
+          </div>
+          <div>
+            <div style=${{ font: `600 27px/1.15 ${HEAD}`, color: L.color }}>${L.label}</div>
+            <div style=${{ marginTop: 6, font: `400 18px/1.35 ${BODY}`, color: muted }}>${L.text}</div>
+          </div>
+        <//>`)}
+      </div>
+    </div>
+    <svg width=${W} height=${H} style=${{ position: "absolute", left: X, top: Y, overflow: "visible" }}>
+      <defs>
+        <filter id="trGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="12" /></filter>
+        <linearGradient id="trFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#12485a" /><stop offset="1" stopColor="#0d2740" /></linearGradient>
+        <linearGradient id="trEdge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor=${C.green} /><stop offset="1" stopColor=${C.teal} /></linearGradient>
+        <pattern id="trDots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="6.5" cy="6.5" r="1.5" fill="#fff" opacity=".2" /></pattern>
+      </defs>
+      <path d=${land} fill="none" stroke=${C.teal} strokeWidth="10" opacity=${0.28 * fill} filter="url(#trGlow)" />
+      ${[land, d(CYPRUS_SHAPE)].map((p, i) => html`<g key=${i} opacity=${i ? 0.75 : 1}>
+        <path d=${p} fill="url(#trFill)" opacity=${fill} />
+        <path d=${p} fill="url(#trDots)" opacity=${fill} />
+        <path d=${p} fill="none" stroke=${i ? "rgba(255,255,255,.4)" : "url(#trEdge)"} strokeWidth="2" strokeLinejoin="round" opacity=${draw} />
+      </g>`)}
+      <path d=${d(VAN_SHAPE)} fill="#071321" stroke="rgba(255,255,255,.25)" strokeWidth="1" opacity=${fill} />
+      ${(s.places || []).map((p, pi) => {
+        const [x, y] = proj(p.lon, p.lat);
+        const chips = (p.n || []).map((n, li) => ({ n, L: layers[li] })).filter((c) => c.n > 0);
+        const w = chips.length * CW + (chips.length - 1) * GAP;
+        const start = 46 + pi * 3;
+        const q = interpolate(frame, [start, start + 16], [0, 1], ease);
+        const x0 = x - w / 2, y0 = y - CH / 2;
+        return html`<g key=${pi} opacity=${q} transform=${`translate(0 ${(1 - q) * 14})`}>
+          ${chips.map((c, ci) => html`<g key=${ci} transform=${`translate(${x0 + ci * (CW + GAP)} ${y0})`}>
+            <rect width=${CW} height=${CH} rx="10" fill=${c.L.dashed ? "#071321" : c.L.color} stroke=${c.L.dashed ? c.L.color : "#071321"} strokeWidth=${c.L.dashed ? 2.5 : 2} strokeDasharray=${c.L.dashed ? "5 4" : "none"} />
+            <text x=${CW / 2} y=${CH / 2 + 7} textAnchor="middle" fill=${c.L.dashed ? c.L.color : C.night} style=${{ font: `700 20px ${HEAD}` }}>${c.n}</text>
+          </g>`)}
+          <text x=${x} y=${p.below ? y0 + CH + 20 : y0 - 8} textAnchor="middle" fill="#fff" stroke="#071321" strokeWidth="4" paintOrder="stroke" strokeLinejoin="round" style=${{ font: `600 18px ${BODY}` }}>${p.name}</text>
+        </g>`;
+      })}
+    </svg>
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+
 // ---------- 6. Turkiye takimyildiz haritasi ----------
 function CTrMap({ s, meta, index, total }) {
+  if (s.places) return html`<${CTrPlaces} s=${s} meta=${meta} index=${index} total=${total} />`;
   const frame = useCurrentFrame();
   const W = 1120, H = 640;
   const proj = projector(s.bounds, W, H);
@@ -456,7 +522,43 @@ function CTrMap({ s, meta, index, total }) {
 }
 
 // ---------- 7. bayi yarisi ----------
+// ---------- 7b. iki yaris yan yana: s.pair [{name, color, total, sub, items, facts}] ----------
+function CRacePair({ s, meta, index, total }) {
+  const g = 64, w = (1680 - g) / 2, LW = 160, BW = 430, rowH = 54;
+  const frame = useCurrentFrame();
+  const t = interpolate(frame, [30, 110], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}><${Head} s=${s} size=${54} max=${1640} /></div>
+    ${s.pair.map((h, hi) => {
+      const vals = h.items.map((it) => ({ ...it, v: it.from + (it.to - it.from) * t }));
+      const order = [...vals].sort((a, b) => b.v - a.v);
+      const max = Math.max(...h.items.map((i) => Math.max(i.from, i.to)), 1);
+      return html`<div key=${hi} style=${{ position: "absolute", left: 120 + hi * (w + g), top: 236, width: w }}>
+        <${Pop} delay=${10 + hi * 8} style=${{ ...glass, borderRadius: 18, borderLeft: `4px solid ${h.color}`, padding: "18px 26px", display: "flex", alignItems: "center", gap: 26 }}>
+          <${Num} n=${h.total} delay=${16 + hi * 8} style=${{ font: `600 66px/1 ${HEAD}`, letterSpacing: "-0.03em", color: h.color, whiteSpace: "nowrap" }} />
+          <div>
+            <div style=${{ font: `600 30px/1.1 ${HEAD}` }}>${h.name}</div>
+            <div style=${{ marginTop: 6, font: `400 19px/1.3 ${BODY}`, color: muted }}>${h.sub}</div>
+          </div>
+        <//>
+        <div style=${{ position: "relative", marginTop: 24, height: rowH * h.items.length }}>
+          ${vals.map((it, i) => html`<div key=${it.label} style=${{ position: "absolute", left: 0, right: 0, top: order.indexOf(it) * rowH, height: rowH - 14, display: "flex", alignItems: "center", gap: 16, opacity: useT(14 + hi * 6 + i * 3, 18) }}>
+            <span style=${{ width: LW, textAlign: "right", font: `500 22px/1 ${HEAD}`, whiteSpace: "nowrap" }}>${it.label}</span>
+            <div style=${{ position: "relative", flex: 1, height: "100%" }}>
+              <div style=${{ position: "absolute", left: 0, top: 0, bottom: 0, width: (it.v / max) * BW, borderRadius: 8, background: it.hl ? `linear-gradient(90deg, ${h.color}40, ${h.color})` : "linear-gradient(90deg, rgba(255,255,255,.08), rgba(255,255,255,.32))" }} />
+              <span style=${{ position: "absolute", left: (it.v / max) * BW + 12, top: "50%", transform: "translateY(-50%)", font: `600 21px/1 ${HEAD}`, whiteSpace: "nowrap" }}>€${fmt(it.v, 0)}k
+                ${t > 0.98 && html`<span style=${{ marginLeft: 8, font: `500 19px/1 ${BODY}`, color: /^[−-]/.test(it.growth) ? RED : C.green }}>${it.growth}</span>`}</span>
+            </div>
+          </div>`)}
+        </div>
+        <${Fade} delay=${90} style=${{ marginTop: 8, font: `400 18px/1.4 ${BODY}`, color: muted }}>${h.facts}<//>
+      </div>`;
+    })}
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
 function CRace({ s, meta, index, total }) {
+  if (s.pair) return html`<${CRacePair} s=${s} meta=${meta} index=${index} total=${total} />`;
   const frame = useCurrentFrame();
   const items = s.items || [];
   const t = interpolate(frame, [30, 120], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
@@ -645,6 +747,147 @@ function CFunnel({ s, meta, index, total }) {
   <//>`;
 }
 
+// ---------- 10b. iki proje kanali yan yana: s.pair [{name, color, main, quarters, lists}] ----------
+function PairHalf({ h, x, w, delay }) {
+  const frame = useCurrentFrame();
+  const col = h.color || C.green, m = h.main;
+  const p = useT(delay, 70);
+  const R = 104, len = 2 * Math.PI * R, r2 = R - 26, len2 = 2 * Math.PI * r2;
+  const ratio = m.actual / m.target;
+  const mr = 52, ml = Math.PI * mr;
+  return html`<div style=${{ position: "absolute", left: x, top: 258, width: w }}>
+    <div style=${{ display: "flex", alignItems: "center", gap: 34, height: 240 }}>
+      <svg width="240" height="240" viewBox="0 0 240 240" style=${{ overflow: "visible", flexShrink: 0 }}>
+        <circle cx="120" cy="120" r=${R} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="18" />
+        <circle cx="120" cy="120" r=${R} fill="none" stroke=${col} strokeWidth="18" strokeLinecap="round" transform="rotate(-90 120 120)"
+          strokeDasharray=${len} strokeDashoffset=${len * (1 - Math.min(1, ratio * p))} style=${{ filter: `drop-shadow(0 0 12px ${col})` }} />
+        ${ratio > 1 && html`<circle cx="120" cy="120" r=${r2} fill="none" stroke=${C.amber} strokeWidth="9" strokeLinecap="round" transform="rotate(-90 120 120)"
+          strokeDasharray=${len2} strokeDashoffset=${len2 * (1 - Math.max(0, ratio * p - 1))} />`}
+        <circle cx="120" cy="120" r=${56 + 3 * Math.sin(frame / 12)} fill=${`${col}14`} />
+        <text x="120" y="131" textAnchor="middle" fill="#fff" opacity=${p} style=${{ font: `600 32px ${HEAD}` }}>${m.badge}</text>
+      </svg>
+      <div>
+        <div style=${{ font: `600 34px/1.1 ${HEAD}`, color: col }}>${h.name}</div>
+        <${Counter} to=${m.actual} decimals=${3} prefix="€" suffix="m" delay=${delay} dur=${70} style=${{ display: "block", marginTop: 14, font: `600 72px/1 ${HEAD}`, letterSpacing: "-0.03em" }} />
+        <div style=${{ marginTop: 14, font: `400 21px/1.3 ${BODY}`, color: muted }}>${m.label} · ${m.vs}</div>
+      </div>
+    </div>
+    <div style=${{ marginTop: 22, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+      ${(h.quarters || []).map((q, i) => {
+        const d = delay + 16 + i * 8, t = useT(d, 46);
+        const pos = q.actual >= q.target, c = pos ? C.green : RED;
+        return html`<${Pop} key=${i} delay=${d - 6} style=${{ ...glass, borderRadius: 18, padding: "16px 8px 14px", textAlign: "center" }}>
+          <svg width="124" height="64" viewBox="0 0 124 64" style=${{ overflow: "visible" }}>
+            <path d=${`M${62 - mr} 62 A${mr} ${mr} 0 0 1 ${62 + mr} 62`} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="10" strokeLinecap="round" />
+            <path d=${`M${62 - mr} 62 A${mr} ${mr} 0 0 1 ${62 + mr} 62`} fill="none" stroke=${c} strokeWidth="10" strokeLinecap="round"
+              strokeDasharray=${ml} strokeDashoffset=${ml * (1 - Math.min(q.actual / q.target * t, 1))} />
+          </svg>
+          <div style=${{ marginTop: -22, font: `600 20px/1 ${HEAD}`, color: c }}>${q.variance}</div>
+          <div style=${{ marginTop: 12, font: `600 20px/1 ${HEAD}` }}>${q.label}</div>
+          <div style=${{ marginTop: 7, font: `400 15px/1.2 ${BODY}`, color: muted, whiteSpace: "nowrap" }}>€${fmt(q.actual, 2)}m vs €${fmt(q.target, 2)}m</div>
+        <//>`;
+      })}
+    </div>
+    <div style=${{ marginTop: 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      ${(h.lists || []).map((L, i) => html`<${Pop} key=${i} delay=${delay + 56 + i * 8} style=${{ ...glass, borderRadius: 18, padding: "16px 16px" }}>
+        <${Label} style=${{ fontSize: 16, color: i ? RED : C.green }}>${L.title}<//>
+        ${L.items.map((it, k) => html`<div key=${k} style=${{ marginTop: 8, display: "flex", gap: 9, font: `400 17px/1.3 ${BODY}`, letterSpacing: "-0.01em" }}>
+          <span style=${{ color: i ? RED : C.green }}>•</span><span>${it}</span></div>`)}
+      <//>`)}
+    </div>
+  </div>`;
+}
+function CGaugesPair({ s, meta, index, total }) {
+  const g = 64, w = (1680 - g) / 2;
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}><${Head} s=${s} size=${54} max=${1600} /></div>
+    <div style=${{ position: "absolute", left: 959, top: 250, width: 2, height: 690 * useT(10, 50), background: "linear-gradient(180deg, transparent, rgba(255,255,255,.25), transparent)" }} />
+    ${s.pair.map((h, i) => html`<${PairHalf} key=${i} h=${h} x=${120 + i * (w + g)} w=${w} delay=${16 + i * 12} />`)}
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+
+// ---------- 10c. ulke basina bir yorunge, sadece firma adlari: s.systems [{name, text, cx, cy, rings:[{r, color, items}]}] ----------
+function COrbitPair({ s, meta, index, total }) {
+  const frame = useCurrentFrame();
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}>
+      <${Head} s=${s} size=${58} max=${560} />
+    </div>
+    ${s.systems.map((o, oi) => html`<${Pop} key=${"c" + oi} delay=${40 + oi * 16} style=${{ ...glass, position: "absolute", left: 120, top: o.top, width: 540, boxSizing: "border-box", padding: "24px 30px", borderLeft: `4px solid ${o.color}` }}>
+      <div style=${{ font: `600 36px/1.1 ${HEAD}`, color: o.color }}>${o.name}</div>
+      <div style=${{ marginTop: 10, font: `400 21px/1.45 ${BODY}`, color: "rgba(255,255,255,.82)" }}>${o.text}</div>
+      <div style=${{ marginTop: 14, display: "flex", gap: 24, font: `500 18px/1 ${BODY}`, color: muted }}>
+        ${o.rings.map((R, i) => html`<span key=${i} style=${{ display: "flex", alignItems: "center", gap: 9 }}><i style=${{ width: 12, height: 12, borderRadius: "50%", background: R.color }} />${R.label}</span>`)}
+      </div>
+    <//>`)}
+    <svg width=${WIDTH} height=${HEIGHT} style=${{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      ${s.systems.map((o, oi) => html`<g key=${oi}>
+        ${o.rings.map((R, i) => {
+          const len = 2 * Math.PI * R.r, p = useT(10 + oi * 16 + i * 14, 50);
+          return html`<circle key=${i} cx=${o.cx} cy=${o.cy} r=${R.r} fill="none" stroke=${R.color} strokeOpacity=".38" strokeWidth="1.5" strokeDasharray=${len} strokeDashoffset=${len * (1 - p)} />`;
+        })}
+        <circle cx=${o.cx} cy=${o.cy} r=${58 + 4 * Math.sin(frame / 14 + oi)} fill=${`${o.color}14`} />
+        <circle cx=${o.cx} cy=${o.cy} r="46" fill=${`${o.color}2e`} stroke=${o.color} strokeWidth="2" />
+      </g>`)}
+    </svg>
+    ${s.systems.map((o, oi) => html`<div key=${"l" + oi} style=${{ position: "absolute", left: o.cx - 39, top: o.cy - 17, width: 78 }}><${Logo} width=${78} /></div>`)}
+    ${s.systems.map((o, oi) => o.rings.map((R, ri) => R.items.map((name, i) => {
+      const a = (i / R.items.length) * Math.PI * 2 + frame * (ri ? -0.04 : 0.06) * Math.PI / 30 - Math.PI / 2;
+      const x = o.cx + Math.cos(a) * R.r, y = o.cy + Math.sin(a) * R.r;
+      const p = useSpring(30 + oi * 14 + ri * 16 + i * 5, { damping: 14, stiffness: 120 });
+      const size = ri ? 18 : 22;
+      return html`<div key=${oi + "-" + ri + "-" + i} style=${{ position: "absolute", left: x, top: y, transform: `translate(-50%,-50%) scale(${p})` }}>
+        <div style=${{ width: size, height: size, borderRadius: "50%", background: R.color, boxShadow: `0 0 22px ${R.color}` }} />
+        <div style=${{ position: "absolute", left: "50%", top: size + 6, transform: "translateX(-50%)", whiteSpace: "nowrap", font: `600 ${ri ? 20 : 22}px/1.1 ${HEAD}`, textShadow: "0 1px 8px #04060c, 0 0 3px #04060c" }}>${name}</div>
+      </div>`;
+    })))}
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+
+// ---------- 10d. buyume ozeti tablosu: s.columns [{label, sub, hi}], s.rows [{label, color, cells, total}] ----------
+function CSummary({ s, meta, index, total }) {
+  const cols = s.columns || [], rows = s.rows || [];
+  const LW = 380, W = 1680, cw = (W - LW) / cols.length, top = 270, HH = 78, RH = 92, TH = 108;
+  const rowY = rows.map((r, i) => HH + i * RH + (r.total ? 12 : 0));
+  const H = HH + rows.length * RH + 12 + (TH - RH);
+  const hiP = useT(30, 40);
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}><${Head} s=${s} size=${62} max=${1600} /></div>
+    <div style=${{ position: "absolute", left: 120, top, width: W, height: H }}>
+      ${cols.map((c, i) => c.hi && html`<div key=${"h" + i} style=${{ position: "absolute", left: LW + i * cw, top: 0, width: cw * c.hi, height: H * hiP, borderRadius: 20,
+        background: "linear-gradient(180deg, rgba(0,228,135,.16), rgba(0,228,135,.05))", border: "1.5px solid rgba(0,228,135,.45)", boxSizing: "border-box" }} />`)}
+      ${cols.map((c, i) => html`<${Fade} key=${i} delay=${10 + i * 4} y=${10} style=${{ position: "absolute", left: LW + i * cw, top: 0, width: cw, height: HH, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+        <div style=${{ font: `600 24px/1.1 ${HEAD}`, color: c.color || "#fff" }}>${c.label}</div>
+        ${c.sub && html`<div style=${{ marginTop: 6, font: `400 17px/1 ${BODY}`, color: muted }}>${c.sub}</div>`}
+      <//>`)}
+      ${rows.map((r, ri) => {
+        const d = 22 + ri * 9, h = r.total ? TH : RH;
+        return html`<div key=${ri} style=${{ position: "absolute", left: 0, top: rowY[ri], width: W, height: h, borderTop: r.total ? `2px solid ${C.green}` : "1px solid rgba(255,255,255,.12)", opacity: useT(d, 14) }}>
+          <div style=${{ position: "absolute", left: 0, top: 0, width: LW, height: "100%", display: "flex", alignItems: "center", gap: 16 }}>
+            <i style=${{ width: 12, height: r.total ? 52 : 40, borderRadius: 6, background: r.color, boxShadow: `0 0 16px ${r.color}` }} />
+            <span style=${{ font: `600 ${r.total ? 36 : 29}px/1.1 ${HEAD}` }}>${r.label}</span>
+          </div>
+          ${r.cells.map((v, ci) => {
+            const c = cols[ci], gr = c.kind === "growth", num = typeof v === "number";
+            const base = { position: "absolute", left: LW + ci * cw, top: 0, width: cw, height: "100%", display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap" };
+            if (gr && v !== "–") return html`<div key=${ci} style=${base}><${Badge} text=${v} delay=${d + 12 + ci * 4} color=${String(v).startsWith("−") ? RED : C.green} /></div>`;
+            return html`<div key=${ci} style=${{ ...base, font: `600 ${(r.total ? 40 : 31) - (c.kind === "small" ? (r.total ? 12 : 7) : 0)}px/1 ${HEAD}`, color: v === "–" ? muted : c.color && r.total ? c.color : "#fff" }}>
+              ${num ? html`<${Counter} to=${v} decimals=${2} prefix="€" suffix="m" delay=${d + ci * 4} dur=${40} />` : v}
+            </div>`;
+          })}
+        </div>`;
+      })}
+    </div>
+    <${Fade} delay=${100} style=${{ position: "absolute", left: 120, right: 120, top: top + H + 22, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 40 }}>
+      <span style=${{ font: `400 18px/1.4 ${BODY}`, color: muted }}>${s.note}</span>
+      ${s.next && html`<span style=${{ font: `600 23px/1.3 ${HEAD}`, color: C.green, whiteSpace: "nowrap" }}>${s.next} →</span>`}
+    <//>
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+
 // ---------- 10. hedef / gerceklesme gostergeleri ----------
 function Dial({ q, delay, vsWord }) {
   const p = useT(delay, 50);
@@ -667,6 +910,7 @@ function Dial({ q, delay, vsWord }) {
   <//>`;
 }
 function CGauges({ s, meta, index, total }) {
+  if (s.pair) return html`<${CGaugesPair} s=${s} meta=${meta} index=${index} total=${total} />`;
   const frame = useCurrentFrame();
   const m = s.main;
   const p = useT(16, 70);
@@ -706,6 +950,7 @@ function CGauges({ s, meta, index, total }) {
 
 // ---------- 11. partner yorungesi ----------
 function COrbit({ s, meta, index, total }) {
+  if (s.systems) return html`<${COrbitPair} s=${s} meta=${meta} index=${index} total=${total} />`;
   const frame = useCurrentFrame();
   const cx = 1290, cy = 530;
   const rings = [{ r: 210, items: s.core || [], sp: 0.06, color: C.green }, { r: 360, items: s.outer || [], sp: -0.04, color: C.teal }];
@@ -1178,7 +1423,7 @@ function CCards({ s, meta, index, total }) {
           const col = c.color || C.green;
           const d = 18 + i * 8;
           const sweep = interpolate(frame - d, [6, 40], [0, 1], ease);
-          return html`<${Pop} key=${i} delay=${d} style=${{ ...glass, position: "relative", overflow: "hidden", padding: `${24 * z}px ${28 * z}px`, display: "flex", flexDirection: "column", justifyContent: z > 1 ? "center" : "flex-start" }}>
+          return html`<${Pop} key=${i} delay=${d} style=${{ ...glass, position: "relative", overflow: "hidden", padding: `${24 * z}px ${28 * z}px`, display: "flex", flexDirection: "column", justifyContent: z > 1 && !s.alignTop ? "center" : "flex-start" }}>
             <div style=${{ position: "absolute", left: 0, top: 0, height: 3, width: `${sweep * 100}%`, background: `linear-gradient(90deg, transparent, ${col})`, boxShadow: `0 0 18px ${col}` }} />
             ${c.tag && html`<${Label} style=${{ color: col, fontSize: 19 * z }}>${c.tag}<//>`}
             ${c.value != null && (typeof c.value === "object"
@@ -1187,6 +1432,8 @@ function CCards({ s, meta, index, total }) {
             ${c.label && html`<div style=${{ marginTop: 10 * z, font: `600 ${24 * z}px/1.2 ${HEAD}` }}>${c.label}</div>`}
             ${(c.points || []).map((p, k) => html`<div key=${k} style=${{ marginTop: 12 * z, display: "flex", gap: 10, font: `400 ${19 * z}px/1.4 ${BODY}`, color: "rgba(255,255,255,.8)", opacity: useT(d + 14 + k * 4, 16) }}>
               <span style=${{ color: col, flexShrink: 0 }}>›</span><span>${p}</span></div>`)}
+            ${[...(c.does || []).map((t) => ["✓", C.green, t]), ...(c.stops || []).map((t) => ["✕", RED, t])].map(([m, mc, t], k) => html`<div key=${"d" + k} style=${{ marginTop: 14, display: "flex", gap: 12, font: `400 20px/1.35 ${BODY}`, color: m === "✓" ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.72)", opacity: useT(d + 14 + k * 8, 16) }}>
+              <span style=${{ flexShrink: 0, width: 26, height: 26, marginTop: 1, borderRadius: "50%", display: "grid", placeItems: "center", font: `700 15px/1 ${BODY}`, color: mc, background: `${mc}22`, border: `1px solid ${mc}77` }}>${m}</span><span>${t}</span></div>`)}
           <//>`;
         })}
       </div>
@@ -1353,6 +1600,63 @@ function COrg({ s, meta, index, total }) {
   <//>`;
 }
 
+// ---------- 11b. iki ulke yan yana: s.sides [{name, color, big, sub, items:[{title, value, text, need, bar}], foot}] ----------
+function CDuo({ s, meta, index, total }) {
+  const g = 56, w = (1680 - g) / 2, top = 252, H = 704;
+  const maxBar = Math.max(...s.sides.flatMap((h) => h.items.map((i) => i.bar || 0)), 0.001);
+  const grow = useT(36, 60);
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}><${Head} s=${s} size=${54} max=${1640} /></div>
+    <div style=${{ position: "absolute", left: 959, top: top + 10, width: 2, height: H * useT(10, 50), background: "linear-gradient(180deg, transparent, rgba(255,255,255,.22), transparent)" }} />
+    ${s.sides.map((h, hi) => html`<div key=${hi} style=${{ position: "absolute", left: 120 + hi * (w + g), top, width: w, height: H, display: "flex", flexDirection: "column" }}>
+      <${Fade} delay=${8 + hi * 8} style=${{ display: "flex", alignItems: "baseline", gap: 20, height: 62, flexShrink: 0 }}>
+        <span style=${{ font: `600 38px/1 ${HEAD}`, color: h.color }}>${h.name}</span>
+        ${h.big && html`<span style=${{ font: `600 46px/1 ${HEAD}`, letterSpacing: "-0.03em" }}>${h.big}</span>`}
+        ${h.sub && html`<span style=${{ font: `400 20px/1.2 ${BODY}`, color: muted }}>${h.sub}</span>`}
+      <//>
+      <div style=${{ flex: 1, display: "flex", flexDirection: "column", gap: 10, minHeight: 0 }}>
+        ${h.items.map((it, i) => html`<${Pop} key=${i} delay=${16 + hi * 8 + i * 6} y=${20} style=${{ ...glass, borderRadius: 16, borderLeft: `4px solid ${h.color}`, flex: 1, maxHeight: 156, padding: "10px 22px", display: "flex", flexDirection: "column", justifyContent: "center", minHeight: 0 }}>
+          <div style=${{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 18 }}>
+            <span style=${{ font: `600 25px/1.15 ${HEAD}` }}>${it.title}</span>
+            ${it.value && html`<span style=${{ font: `600 28px/1.1 ${HEAD}`, color: h.color, whiteSpace: "nowrap" }}>${it.value}</span>`}
+          </div>
+          ${it.bar && html`<div style=${{ marginTop: 9, height: 12, borderRadius: 6, background: "rgba(255,255,255,.07)" }}><div style=${{ width: `${(it.bar / maxBar) * 100 * grow}%`, height: "100%", borderRadius: 6, background: `linear-gradient(90deg, ${h.color}55, ${h.color})`, boxShadow: `0 0 16px ${h.color}66` }} /></div>`}
+          ${it.text && html`<div style=${{ marginTop: 5, font: `400 18px/1.35 ${BODY}`, color: "rgba(255,255,255,.78)" }}>${it.text}</div>`}
+          ${it.need && html`<div style=${{ marginTop: 4, font: `500 18px/1.35 ${BODY}`, color: C.amber }}>Need · ${it.need}</div>`}
+        <//>`)}
+      </div>
+      ${h.foot && html`<${Fade} delay=${80} style=${{ marginTop: 12, flexShrink: 0, font: `400 17px/1.4 ${BODY}`, color: muted }}>${h.foot}<//>`}
+    </div>`)}
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+
+// ---------- gaz slayti: s.lead, s.big [satirlar], s.items [{title, text, color}], s.end ----------
+function CRally({ s, meta, index, total }) {
+  const frame = useCurrentFrame();
+  const glow = 0.5 + 0.5 * Math.sin(frame / 18);
+  const sweep = interpolate(frame, [40, 120], [-30, 130], clamp);
+  return html`<${Frame} dark=${true}>
+    <${Beacon} size=${820} x="80%" y="34%" delay=${4} />
+    <div style=${pad}>
+      <${Kicker} text=${s.kicker} delay=${4} />
+      <${Fade} delay=${12} style=${{ marginTop: 34, font: `400 32px/1.35 ${BODY}`, color: "rgba(255,255,255,.82)", maxWidth: 1300 }}>${s.lead}<//>
+      <div style=${{ position: "relative", marginTop: 26 }}>
+        ${s.big.map((line, i) => html`<div key=${i} style=${{ opacity: useT(24 + i * 22, 20), transform: `translateY(${(1 - useT(24 + i * 22, 24)) * 40}px)`, font: `700 124px/1.02 ${HEAD}`, letterSpacing: "-0.045em",
+          ...(i === s.big.length - 1 ? gradText(`linear-gradient(100deg, ${C.green} ${sweep - 40}%, #fff ${sweep}%, ${C.teal} ${sweep + 40}%)`) : { color: "#fff" }) }}>${line}</div>`)}
+      </div>
+    </div>
+    <div style=${{ position: "absolute", left: 120, right: 120, top: 640, display: "grid", gridTemplateColumns: `repeat(${s.items.length}, 1fr)`, gap: 24 }}>
+      ${s.items.map((it, i) => html`<${Pop} key=${i} delay=${80 + i * 14} style=${{ ...glass, padding: "26px 30px", borderTop: `4px solid ${it.color}`, boxShadow: `0 0 ${20 + 24 * glow}px ${it.color}22`, minHeight: 176, boxSizing: "border-box" }}>
+        <div style=${{ font: `600 32px/1.12 ${HEAD}`, color: it.color }}>${it.title}</div>
+        <div style=${{ marginTop: 12, font: `400 22px/1.4 ${BODY}`, color: "rgba(255,255,255,.86)" }}>${it.text}</div>
+      <//>`)}
+    </div>
+    <${Fade} delay=${130} style=${{ position: "absolute", left: 120, right: 120, top: 866, textAlign: "center", font: `600 44px/1.1 ${HEAD}` }}>${s.end}<//>
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+
 // ---------- 24. ekip semasi: lider -> ekipler (ekip basi karti + uyeler; span:2 genis sutun) ----------
 // s.leader {role,name} · s.teams [{team, head, role, color, span, members:[{name, role, city}]}] · s.note
 function CTeam({ s, meta, index, total }) {
@@ -1375,6 +1679,8 @@ function CTeam({ s, meta, index, total }) {
   const x0 = cols.length ? cols[0].cx : 960, x1 = solid.length ? solid[solid.length - 1].cx : 960;
   const xd = cols.length ? cols[cols.length - 1].cx : x1;
   const dash = useT(44, 20);
+  // oneLine:true -> ekip etiketleri tek satir; hepsi ayni punto, en uzun etikete gore kucultulur
+  const one = s.oneLine ? { whiteSpace: "nowrap", letterSpacing: ".05em", fontSize: Math.min(14, ...cols.map((t) => (t.w - 32) / (t.team.length * 0.74))) } : null;
   let k = 0;
   return html`<${Frame} dark=${true}>
     <div style=${pad}>
@@ -1385,6 +1691,12 @@ function CTeam({ s, meta, index, total }) {
       <div style=${{ font: `600 14px/1 ${HEAD}`, letterSpacing: ".16em", color: C.green, textTransform: "uppercase" }}>${s.leader.role}</div>
       <div style=${{ marginTop: 8, font: `600 30px/1 ${HEAD}` }}>${s.leader.name}</div>
     <//>`}
+    ${(s.staff || []).map((m, i) => { const x = m.side === "left" ? 960 - 280 - 60 - 300 : 960 + 280 + 60; const q = useT(16 + i * 6, 16); return html`<div key=${"s" + i}>
+      <div style=${{ position: "absolute", left: m.side === "left" ? 680 - 60 * q : 1240, top: 292, width: 60 * q, height: 3, background: "rgba(255,255,255,.35)" }} />
+      <${Pop} delay=${18 + i * 6} y=${14} style=${{ ...glass, position: "absolute", left: x, top: 256, width: 300, height: 74, boxSizing: "border-box", borderRadius: 14, borderLeft: `3px solid ${m.color || C.green}`, padding: "0 18px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+        <div style=${{ font: `600 23px/1.1 ${HEAD}` }}>${m.name}</div>
+        <div style=${{ marginTop: 5, font: `400 16px/1.2 ${BODY}`, color: muted }}>${m.role}</div>
+      <//></div>`; })}
     <div style=${{ position: "absolute", left: 958, top: 336, width: 3, height: (lineY - 336) * grow, background: "rgba(255,255,255,.35)" }} />
     <div style=${{ position: "absolute", left: 960 - (960 - x0) * grow, top: lineY, width: (x1 - x0) * grow, height: 3, background: "rgba(255,255,255,.35)" }} />
     ${xd > x1 && html`<div style=${{ position: "absolute", left: x1, top: lineY, width: (xd - x1) * dash, height: 0, borderTop: "3px dashed rgba(255,255,255,.45)" }} />`}
@@ -1395,15 +1707,15 @@ function CTeam({ s, meta, index, total }) {
       const c = t.color || C.green;
       return html`<div key=${i}>
         <${Pop} delay=${30 + i * 5} style=${{ position: "absolute", left: t.x, top: headTop, width: t.w, height: headH, borderRadius: 16,
-          border: `1.5px ${t.dotted ? "dashed" : "solid"} ${c}`, background: `${c}1a`, padding: "14px 18px", boxSizing: "border-box" }}>
-          <div style=${{ font: `600 14px/1 ${HEAD}`, letterSpacing: ".14em", color: c, textTransform: "uppercase" }}>${t.team}</div>
-          <div style=${{ marginTop: 10, font: `600 26px/1.05 ${HEAD}` }}>${t.head}</div>
+          border: `1.5px ${t.dotted ? "dashed" : "solid"} ${c}`, background: `${c}1a`, padding: one ? "16px 14px" : "14px 18px", boxSizing: "border-box" }}>
+          <div style=${{ font: `600 14px/1 ${HEAD}`, letterSpacing: ".14em", color: c, textTransform: "uppercase", ...(one || {}) }}>${t.team}</div>
+          <div style=${{ marginTop: 10, font: `600 26px/1.05 ${HEAD}`, ...(one ? { whiteSpace: "nowrap" } : {}) }}>${t.head}</div>
           <div style=${{ marginTop: 6, font: `400 15px/1.2 ${BODY}`, color: muted }}>${t.role}</div>
         <//>
         <div style=${{ position: "absolute", left: t.x, top: memTop, width: t.w, display: "grid", gridTemplateColumns: `repeat(${t.span}, 1fr)`, gap: cp ? 7 : 10 }}>
           ${(t.members || []).map((m, mi) => cp ? html`<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${18} style=${{ ...glass, borderRadius: 10,
-            borderLeft: `3px solid ${c}`, padding: "8px 14px", display: "flex", alignItems: "baseline", gap: 10 }}>
-            <span style=${{ font: `600 19px/1.15 ${HEAD}`, whiteSpace: "nowrap" }}>${m.name}</span>
+            borderLeft: `3px solid ${c}`, padding: s.big ? "11px 22px" : "8px 14px", display: "flex", alignItems: "baseline", gap: 10 }}>
+            <span style=${{ font: `600 ${s.big ? 25 : 19}px/1.15 ${HEAD}`, whiteSpace: "nowrap" }}>${m.name}</span>
             ${m.tag && html`<span style=${{ font: `600 12px/1 ${BODY}`, color: "#0b1622", background: c, borderRadius: 6, padding: "3px 7px", whiteSpace: "nowrap" }}>${m.tag}</span>`}
             ${m.city && html`<span style=${{ font: `400 13px/1 ${BODY}`, color: muted, whiteSpace: "nowrap" }}>${m.city}</span>`}
             <span style=${{ marginLeft: "auto", font: `600 19px/1.15 ${HEAD}`, color: c, whiteSpace: "nowrap" }}>${m.value}</span>
@@ -1415,6 +1727,9 @@ function CTeam({ s, meta, index, total }) {
             </div>
             ${m.role && html`<div style=${{ marginTop: 4, font: `400 15px/1.25 ${BODY}`, color: muted }}>${m.role}</div>`}
           <//>`)}
+          ${t.points && html`<${Pop} delay=${70 + i * 8} y=${18} style=${{ marginTop: 10, gridColumn: "1 / -1", padding: "14px 22px 16px", borderRadius: 12, border: `1px dashed ${c}88`, background: `${c}0f` }}>
+            ${t.points.map((p, pi) => html`<div key=${pi} style=${{ marginTop: pi ? 8 : 0, display: "flex", gap: 10, font: `400 18px/1.35 ${BODY}`, color: "rgba(255,255,255,.85)" }}><span style=${{ color: c }}>›</span><span>${p}</span></div>`)}
+          <//>`}
         </div>
       </div>`;
     })}
@@ -1492,6 +1807,6 @@ function CRoadmap({ s, meta, index, total }) {
 registerSlideTypes({
   "c-cover": CCover, "c-map": CMap, "c-skyline": CSkyline, "c-section": CSection, "c-flow": CFlow,
   "c-tr-map": CTrMap, "c-race": CRace, "c-strip": CStrip, "c-funnel": CFunnel, "c-gauges": CGauges,
-  "c-orbit": COrbit, "c-plays": CPlays, "c-road": CRoad, "c-country": CCountry, "c-stairs": CStairs,
+  "c-orbit": COrbit, "c-summary": CSummary, "c-duo": CDuo, "c-rally": CRally, "c-plays": CPlays, "c-road": CRoad, "c-country": CCountry, "c-stairs": CStairs,
   "c-bubbles": CBubbles, "c-heat": CHeat, "c-priorities": CPriorities, "c-cards": CCards, "c-gap": CGap, "c-region": CRegion, "c-org": COrg, "c-roadmap": CRoadmap, "c-team": CTeam, "c-roles": CRoles,
 });
