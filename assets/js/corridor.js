@@ -1806,39 +1806,39 @@ function CFinale({ s, meta, index, total }) {
   <//>`;
 }
 
-// ---------- buyume / brut kar / enflasyon sonrasi: s.cols [{name, color, vals:[ek satis, ek kar, enflasyon sonrasi] (mEUR), lines:[..], total}], s.legend, s.punch, s.note ----------
+// ---------- sade kar hesabi: s.rows [{name, color, y1:{sales, igm, profit}, y2, total, infl, left, rate}] (kar bin EUR), s.heads [5], s.why [metin], s.note ----------
 function CReal({ s, meta, index, total }) {
-  const cols = s.cols || [], W = 1680, g = 24, cw = (W - g * (cols.length - 1)) / cols.length;
-  const top = 300, zero = 656, up = 252, max = Math.max(...cols.map((c) => c.vals[0]));
-  const bw = 88, bg = 38, kc = ["#8FA3B8", C.teal, null];
-  const eur = (v) => `${v < 0 ? "−" : "+"}€${fmt(Math.abs(v), 2)}m`;
+  const rows = s.rows || [], top = 346, RH = 112, gap = 12;
+  const X = [0, 300, 590, 940, 1160, 1420], Wc = [290, 280, 280, 200, 230, 260];
+  const k = (v) => `${v < 0 ? "−" : "+"}€${fmt(Math.abs(v), 0)}k`;
+  const at = [10, 24, 44, 70, 96, 124];
+  const frame = useCurrentFrame();
   return html`<${Frame} dark=${true}>
-    <div style=${pad}><${Head} s=${s} size=${54} max=${1660} /></div>
-    <div style=${{ position: "absolute", left: 120, right: 120, top: 246, display: "flex", gap: 44 }}>
-      ${(s.legend || []).map((t, i) => html`<${Fade} key=${i} delay=${12 + i * 20} style=${{ display: "flex", alignItems: "center", gap: 12, font: `500 21px/1 ${BODY}`, color: "rgba(255,255,255,.86)" }}>
-        <i style=${{ width: 18, height: 18, borderRadius: 5, background: i < 2 ? kc[i] : `linear-gradient(90deg, ${C.green} 50%, ${RED} 50%)` }} />${t}<//>`)}
-    </div>
-    ${cols.map((c, ci) => {
-      const x = 120 + ci * (cw + g), x0 = (cw - bw * 3 - bg * 2) / 2;
-      return html`<${Pop} key=${ci} delay=${10 + ci * 6} style=${{ ...glass, position: "absolute", left: x, top, width: cw, height: 560, boxSizing: "border-box", borderRadius: 22, borderTop: `4px solid ${c.color}`, background: c.total ? "rgba(255,255,255,.09)" : glass.background }}>
-        <div style=${{ position: "absolute", left: 24, right: 24, top: 18, font: `600 28px/1.1 ${HEAD}`, color: c.total ? "#fff" : c.color }}>${c.name}</div>
-        <div style=${{ position: "absolute", left: 20, right: 20, top: zero - top, height: 2, background: "rgba(255,255,255,.35)" }} />
-        ${c.vals.map((v, i) => {
-          const d = 24 + i * 34 + ci * 5, p = useT(d, 34), h = Math.max(4, (Math.abs(v) / max) * up) * p, neg = v < 0;
-          const col = i < 2 && !(i === 1 && neg) ? kc[i] : neg ? RED : C.green;
-          const lx = x0 + i * (bw + bg);
-          return html`<div key=${i}>
-            <div style=${{ position: "absolute", left: lx, width: bw, top: (neg ? zero - top + 2 : zero - top - h), height: h, borderRadius: neg ? "0 0 10px 10px" : "10px 10px 0 0", background: `linear-gradient(180deg, ${col}, ${col}88)`, boxShadow: i === 2 ? `0 0 26px ${col}99` : "none" }} />
-            <div style=${{ position: "absolute", left: lx - 20, width: bw + 40, top: neg ? zero - top + h + 10 : zero - top - h - 36, textAlign: "center", opacity: p, whiteSpace: "nowrap", font: `600 ${i === 2 ? 27 : 23}px/1 ${HEAD}`, color: i === 0 ? "rgba(255,255,255,.86)" : col }}>${eur(v)}</div>
-          </div>`;
-        })}
-        <div style=${{ position: "absolute", left: 24, right: 24, bottom: 18 }}>
-          ${(c.lines || []).map((t, i) => html`<div key=${i} style=${{ marginTop: 7, font: `400 18px/1.25 ${BODY}`, color: "rgba(255,255,255,.82)", whiteSpace: "nowrap" }}>${t}</div>`)}
-        </div>
-      <//>`;
+    <div style=${pad}><${Head} s=${s} size=${54} max=${1680} /></div>
+    <div style=${{ position: "absolute", left: 120 + X[5] - 8, top: 256, width: Wc[5] + 8, height: 90 + rows.length * (RH + gap) + 6, borderRadius: 22, opacity: useT(at[5] - 6, 20),
+      background: "rgba(255,107,107,.10)", border: `1.5px solid ${RED}88`, boxSizing: "border-box", boxShadow: `0 0 ${24 + 10 * Math.sin(frame / 14)}px ${RED}33` }} />
+    ${(s.heads || []).map((h, i) => html`<${Fade} key=${i} delay=${at[i + 1]} style=${{ position: "absolute", left: 120 + X[i + 1], top: 270, width: Wc[i + 1], textAlign: "center" }}>
+      <div style=${{ font: `600 25px/1.1 ${HEAD}`, color: i === 4 ? RED : "#fff" }}>${h[0]}</div>
+      <div style=${{ marginTop: 7, font: `400 18px/1.1 ${BODY}`, color: muted }}>${h[1]}</div>
+    <//>`)}
+    ${rows.map((r, ri) => {
+      const y = top + ri * (RH + gap), big = r.total;
+      const cell = (i, kids) => html`<div style=${{ position: "absolute", left: X[i], top: 0, width: Wc[i], height: RH, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", opacity: useT(at[i] + ri * 5, 18), whiteSpace: "nowrap" }}>${kids}</div>`;
+      const yr = (o) => html`<div style=${{ font: `400 20px/1 ${BODY}`, color: "rgba(255,255,255,.78)" }}>€${fmt(o.sales, 2)}m × ${fmt(o.igm, 1)}%</div>
+        <div style=${{ marginTop: 10, font: `600 ${big ? 38 : 34}px/1 ${HEAD}` }}>€${fmt(o.profit, 0)}k</div>`;
+      const num = (v, sz, col) => html`<div style=${{ font: `600 ${sz}px/1 ${HEAD}`, letterSpacing: "-0.02em", color: col }}>${k(v)}</div>`;
+      return html`<div key=${ri} style=${{ ...glass, position: "absolute", left: 120, top: y, width: 1680, height: RH, boxSizing: "border-box", borderRadius: 18, opacity: useT(8 + ri * 5, 16), background: big ? "rgba(255,255,255,.09)" : glass.background }}>
+        <div style=${{ position: "absolute", left: 0, top: 18, bottom: 18, width: 6, borderRadius: 4, background: r.color }} />
+        <div style=${{ position: "absolute", left: 30, top: 0, height: RH, display: "flex", alignItems: "center", font: `600 ${big ? 34 : 29}px/1.1 ${HEAD}`, color: big ? "#fff" : r.color }}>${r.name}</div>
+        ${cell(1, yr(r.y1))}${cell(2, yr(r.y2))}
+        <div style=${{ position: "absolute", left: X[2] - 20, top: RH / 2 - 16, width: 24, textAlign: "center", font: `600 30px/32px ${HEAD}`, color: muted, opacity: useT(at[2], 16) }}>→</div>
+        ${cell(3, num(r.seen, big ? 38 : 34, r.seen < 0 ? RED : C.green))}
+        ${cell(4, html`${num(-r.infl, big ? 38 : 34, C.amber)}<div style=${{ marginTop: 8, font: `400 17px/1 ${BODY}`, color: muted }}>${r.rate}</div>`)}
+        ${cell(5, num(r.left, big ? 54 : 46, r.left < 0 ? RED : C.green))}
+      </div>`;
     })}
-    <${Fade} delay=${120} style=${{ position: "absolute", left: 120, right: 120, top: 878, font: `600 27px/1.25 ${HEAD}`, color: C.amber }}>${s.punch}<//>
-    <${Fade} delay=${130} style=${{ position: "absolute", left: 120, right: 120, top: 922, font: `400 16px/1.4 ${BODY}`, color: muted }}>${s.note}<//>
+    <${Fade} delay=${150} style=${{ position: "absolute", left: 120, right: 120, top: 856, font: `600 24px/1.35 ${HEAD}`, color: C.amber }}>${s.why}<//>
+    <${Fade} delay=${158} style=${{ position: "absolute", left: 120, right: 120, top: 904, font: `400 16px/1.4 ${BODY}`, color: muted }}>${s.note}<//>
     <${Footer} index=${index} total=${total} title=${meta.title} />
   <//>`;
 }
