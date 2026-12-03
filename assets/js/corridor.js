@@ -747,6 +747,17 @@ function CFunnel({ s, meta, index, total }) {
   <//>`;
 }
 
+// hedefe, gecen yila ve IGM hedefine gore durum: m.stats [{label, value, sub, good}]
+function MainStats({ m, delay, big }) {
+  return html`<div style=${{ display: "grid", gridTemplateColumns: `repeat(${m.stats.length}, 1fr)`, gap: big ? 16 : 12 }}>
+    ${m.stats.map((t, i) => { const c = t.good ? C.green : RED; return html`<${Pop} key=${i} delay=${delay + i * 8} style=${{ borderTop: `3px solid ${c}`, paddingTop: 10 }}>
+      <div style=${{ font: `500 ${big ? 18 : 16}px/1.1 ${BODY}`, color: muted, whiteSpace: "nowrap" }}>${t.label}</div>
+      <div style=${{ marginTop: 8, font: `600 ${big ? 36 : 30}px/1 ${HEAD}`, letterSpacing: "-0.02em", color: c, whiteSpace: "nowrap" }}>${t.value}</div>
+      <div style=${{ marginTop: 8, font: `400 ${big ? 18 : 16}px/1.2 ${BODY}`, color: "rgba(255,255,255,.82)", whiteSpace: "nowrap" }}>${t.sub}</div>
+    <//>`; })}
+  </div>`;
+}
+
 // ---------- 10b. iki proje kanali yan yana: s.pair [{name, color, main, quarters, lists}] ----------
 function PairHalf({ h, x, w, delay }) {
   const frame = useCurrentFrame();
@@ -768,8 +779,8 @@ function PairHalf({ h, x, w, delay }) {
       </svg>
       <div>
         <div style=${{ font: `600 34px/1.1 ${HEAD}`, color: col }}>${h.name}</div>
-        <${Counter} to=${m.actual} decimals=${3} prefix="€" suffix="m" delay=${delay} dur=${70} style=${{ display: "block", marginTop: 14, font: `600 72px/1 ${HEAD}`, letterSpacing: "-0.03em" }} />
-        <div style=${{ marginTop: 14, font: `400 21px/1.3 ${BODY}`, color: muted }}>${m.label} · ${m.vs}</div>
+        <${Counter} to=${m.actual} decimals=${3} prefix="€" suffix="m" delay=${delay} dur=${70} style=${{ display: "block", marginTop: m.stats ? 10 : 14, font: `600 ${m.stats ? 64 : 72}px/1 ${HEAD}`, letterSpacing: "-0.03em" }} />
+        ${m.stats ? html`<div style=${{ marginTop: 18, width: w - 274 }}><${MainStats} m=${m} delay=${delay + 20} /></div>` : html`<div style=${{ marginTop: 14, font: `400 21px/1.3 ${BODY}`, color: muted }}>${m.label} · ${m.vs}</div>`}
       </div>
     </div>
     <div style=${{ marginTop: 22, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
@@ -912,7 +923,7 @@ function Dial({ q, delay, vsWord }) {
 function CGauges({ s, meta, index, total }) {
   if (s.pair) return html`<${CGaugesPair} s=${s} meta=${meta} index=${index} total=${total} />`;
   const frame = useCurrentFrame();
-  const m = s.main;
+  const m = s.main, st = !!m.stats, oy = st ? 244 : 290, os = st ? 460 : 520;
   const p = useT(16, 70);
   const R = 200, len = 2 * Math.PI * R;
   const ratio = m.actual / m.target;
@@ -920,7 +931,7 @@ function CGauges({ s, meta, index, total }) {
     <div style=${pad}>
       <${Head} s=${s} size=${62} max=${1500} />
     </div>
-    <svg width="520" height="520" style=${{ position: "absolute", left: 120, top: 290, overflow: "visible" }}>
+    <svg width=${os} height=${os} viewBox="0 0 520 520" style=${{ position: "absolute", left: st ? 150 : 120, top: oy, overflow: "visible" }}>
       <circle cx="260" cy="260" r=${R} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="30" />
       <circle cx="260" cy="260" r=${R} fill="none" stroke=${C.green} strokeWidth="30" strokeLinecap="round" transform="rotate(-90 260 260)"
         strokeDasharray=${len} strokeDashoffset=${len * (1 - Math.min(1, ratio * p))} style=${{ filter: `drop-shadow(0 0 14px ${C.green})` }} />
@@ -928,16 +939,17 @@ function CGauges({ s, meta, index, total }) {
         strokeDasharray=${2 * Math.PI * (R - 44)} strokeDashoffset=${2 * Math.PI * (R - 44) * (1 - Math.max(0, ratio * p - 1))} />`}
       <circle cx="260" cy="260" r=${R - 80 + 4 * Math.sin(frame / 12)} fill="rgba(0,228,135,.05)" />
     </svg>
-    <div style=${{ position: "absolute", left: 120, top: 290, width: 520, height: 520, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+    <div style=${{ position: "absolute", left: st ? 150 : 120, top: oy, width: os, height: os, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
       <${Label}>${m.label}<//>
-      <${Counter} to=${m.actual} decimals=${3} prefix="€" suffix="m" delay=${16} dur=${70} style=${{ marginTop: 10, font: `600 76px/1 ${HEAD}`, letterSpacing: "-0.03em" }} />
+      <${Counter} to=${m.actual} decimals=${3} prefix="€" suffix="m" delay=${16} dur=${70} style=${{ marginTop: 10, font: `600 ${st ? 66 : 76}px/1 ${HEAD}`, letterSpacing: "-0.03em" }} />
       <div style=${{ marginTop: 10, font: `400 22px/1.3 ${BODY}`, color: muted }}>${m.vs}</div>
       <div style=${{ marginTop: 16 }}><${Badge} text=${m.badge} delay=${80} /></div>
     </div>
-    <div style=${{ position: "absolute", left: 740, right: 120, top: 290, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 22 }}>
+    ${st && html`<div style=${{ position: "absolute", left: 120, top: 748, width: 560 }}><${MainStats} m=${m} delay=${70} big=${true} /></div>`}
+    <div style=${{ position: "absolute", left: 740, right: 120, top: st ? 258 : 290, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 22 }}>
       ${(s.quarters || []).map((q, i) => html`<${Dial} key=${i} q=${q} delay=${30 + i * 10} vsWord=${s.quartersVs} />`)}
     </div>
-    <div style=${{ position: "absolute", left: 740, right: 120, top: 640, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22 }}>
+    <div style=${{ position: "absolute", left: 740, right: 120, top: st ? 530 : 640, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22 }}>
       ${(s.lists || []).map((L, i) => html`<${Pop} key=${i} delay=${80 + i * 10} style=${{ ...glass, padding: "22px 28px" }}>
         <${Label} style=${{ color: i ? RED : C.green }}>${L.title}<//>
         ${L.items.map((it, k) => html`<div key=${k} style=${{ marginTop: 10, display: "flex", gap: 12, font: `400 21px/1.35 ${BODY}`, opacity: useT(86 + i * 10 + k * 4, 16) }}>
@@ -1507,6 +1519,23 @@ function RegionMain({ m, x, w, delay = 12 }) {
         const p = Math.min(1, spring({ frame: frame - delay - 18 - i * 14, fps: FPS, config: { damping: 16, stiffness: 70 } }));
         const col = b.color || (i === 0 ? col0 : C.teal);
         const bw = (Math.abs(b.value) / bmax) * BW * p;
+        if (b.inner) {
+          const iw = (Math.abs(b.inner.value) / bmax) * BW * p;
+          return html`<div key=${i} style=${{ display: "flex", alignItems: "center", gap: 18 }}>
+            <span style=${{ width: 220, flexShrink: 0, font: `500 19px/1.25 ${BODY}`, color: muted }}>${b.label}</span>
+            <div style=${{ position: "relative", width: BW, height: 64 }}>
+              <div style=${{ position: "absolute", left: 0, top: 0, bottom: 0, width: bw, borderRadius: 12, boxSizing: "border-box",
+                background: `${col}38`, border: `2px solid ${col}`, boxShadow: `0 0 24px ${col}44` }} />
+              <div style=${{ position: "absolute", left: 8, top: 10, bottom: 10, width: Math.max(0, iw - 8), borderRadius: 8, background: `linear-gradient(90deg, ${col}99, ${col})`, overflow: "hidden" }}>
+                <span style=${{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", font: `600 22px/1 ${HEAD}`, color: "#fff", whiteSpace: "nowrap", textShadow: "0 1px 6px rgba(0,0,0,.55)" }}>${b.inner.label} +${fmt(Math.abs(b.inner.value) * p, 1)}%</span>
+              </div>
+              <div style=${{ position: "absolute", left: bw + 12, top: "50%", transform: "translateY(-50%)", whiteSpace: "nowrap" }}>
+                <div style=${{ font: `600 17px/1 ${HEAD}`, letterSpacing: ".06em", color: muted }}>${b.name}</div>
+                <div style=${{ marginTop: 5, font: `600 32px/1 ${HEAD}`, color: col }}>+${fmt(Math.abs(b.value) * p, 1)}%</div>
+              </div>
+            </div>
+          </div>`;
+        }
         return html`<div key=${i} style=${{ display: "flex", alignItems: "center", gap: 18 }}>
           <span style=${{ width: 220, flexShrink: 0, font: `500 19px/1.25 ${BODY}`, color: muted }}>${b.label}</span>
           <div style=${{ position: "relative", width: BW, height: 44 }}>
