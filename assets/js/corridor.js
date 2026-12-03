@@ -1806,6 +1806,43 @@ function CFinale({ s, meta, index, total }) {
   <//>`;
 }
 
+// ---------- buyume / brut kar / enflasyon sonrasi: s.cols [{name, color, vals:[ek satis, ek kar, enflasyon sonrasi] (mEUR), lines:[..], total}], s.legend, s.punch, s.note ----------
+function CReal({ s, meta, index, total }) {
+  const cols = s.cols || [], W = 1680, g = 24, cw = (W - g * (cols.length - 1)) / cols.length;
+  const top = 300, zero = 656, up = 252, max = Math.max(...cols.map((c) => c.vals[0]));
+  const bw = 88, bg = 38, kc = ["#8FA3B8", C.teal, null];
+  const eur = (v) => `${v < 0 ? "−" : "+"}€${fmt(Math.abs(v), 2)}m`;
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}><${Head} s=${s} size=${54} max=${1660} /></div>
+    <div style=${{ position: "absolute", left: 120, right: 120, top: 246, display: "flex", gap: 44 }}>
+      ${(s.legend || []).map((t, i) => html`<${Fade} key=${i} delay=${12 + i * 20} style=${{ display: "flex", alignItems: "center", gap: 12, font: `500 21px/1 ${BODY}`, color: "rgba(255,255,255,.86)" }}>
+        <i style=${{ width: 18, height: 18, borderRadius: 5, background: i < 2 ? kc[i] : `linear-gradient(90deg, ${C.green} 50%, ${RED} 50%)` }} />${t}<//>`)}
+    </div>
+    ${cols.map((c, ci) => {
+      const x = 120 + ci * (cw + g), x0 = (cw - bw * 3 - bg * 2) / 2;
+      return html`<${Pop} key=${ci} delay=${10 + ci * 6} style=${{ ...glass, position: "absolute", left: x, top, width: cw, height: 560, boxSizing: "border-box", borderRadius: 22, borderTop: `4px solid ${c.color}`, background: c.total ? "rgba(255,255,255,.09)" : glass.background }}>
+        <div style=${{ position: "absolute", left: 24, right: 24, top: 18, font: `600 28px/1.1 ${HEAD}`, color: c.total ? "#fff" : c.color }}>${c.name}</div>
+        <div style=${{ position: "absolute", left: 20, right: 20, top: zero - top, height: 2, background: "rgba(255,255,255,.35)" }} />
+        ${c.vals.map((v, i) => {
+          const d = 24 + i * 34 + ci * 5, p = useT(d, 34), h = Math.max(4, (Math.abs(v) / max) * up) * p, neg = v < 0;
+          const col = i < 2 && !(i === 1 && neg) ? kc[i] : neg ? RED : C.green;
+          const lx = x0 + i * (bw + bg);
+          return html`<div key=${i}>
+            <div style=${{ position: "absolute", left: lx, width: bw, top: (neg ? zero - top + 2 : zero - top - h), height: h, borderRadius: neg ? "0 0 10px 10px" : "10px 10px 0 0", background: `linear-gradient(180deg, ${col}, ${col}88)`, boxShadow: i === 2 ? `0 0 26px ${col}99` : "none" }} />
+            <div style=${{ position: "absolute", left: lx - 20, width: bw + 40, top: neg ? zero - top + h + 10 : zero - top - h - 36, textAlign: "center", opacity: p, whiteSpace: "nowrap", font: `600 ${i === 2 ? 27 : 23}px/1 ${HEAD}`, color: i === 0 ? "rgba(255,255,255,.86)" : col }}>${eur(v)}</div>
+          </div>`;
+        })}
+        <div style=${{ position: "absolute", left: 24, right: 24, bottom: 18 }}>
+          ${(c.lines || []).map((t, i) => html`<div key=${i} style=${{ marginTop: 7, font: `400 18px/1.25 ${BODY}`, color: "rgba(255,255,255,.82)", whiteSpace: "nowrap" }}>${t}</div>`)}
+        </div>
+      <//>`;
+    })}
+    <${Fade} delay=${120} style=${{ position: "absolute", left: 120, right: 120, top: 878, font: `600 27px/1.25 ${HEAD}`, color: C.amber }}>${s.punch}<//>
+    <${Fade} delay=${130} style=${{ position: "absolute", left: 120, right: 120, top: 922, font: `400 16px/1.4 ${BODY}`, color: muted }}>${s.note}<//>
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+
 // ---------- 24. ekip semasi: lider -> ekipler (ekip basi karti + uyeler; span:2 genis sutun) ----------
 // s.leader {role,name} · s.teams [{team, head, role, color, span, members:[{name, role, city}]}] · s.note
 function CTeam({ s, meta, index, total }) {
@@ -1957,6 +1994,6 @@ function CRoadmap({ s, meta, index, total }) {
 registerSlideTypes({
   "c-cover": CCover, "c-map": CMap, "c-skyline": CSkyline, "c-section": CSection, "c-flow": CFlow,
   "c-tr-map": CTrMap, "c-race": CRace, "c-strip": CStrip, "c-funnel": CFunnel, "c-gauges": CGauges,
-  "c-orbit": COrbit, "c-summary": CSummary, "c-duo": CDuo, "c-rally": CRally, "c-ranked": CRanked, "c-partner-map": CPartnerMap, "c-finale": CFinale, "c-plays": CPlays, "c-road": CRoad, "c-country": CCountry, "c-stairs": CStairs,
+  "c-orbit": COrbit, "c-summary": CSummary, "c-real": CReal, "c-duo": CDuo, "c-rally": CRally, "c-ranked": CRanked, "c-partner-map": CPartnerMap, "c-finale": CFinale, "c-plays": CPlays, "c-road": CRoad, "c-country": CCountry, "c-stairs": CStairs,
   "c-bubbles": CBubbles, "c-heat": CHeat, "c-priorities": CPriorities, "c-cards": CCards, "c-gap": CGap, "c-region": CRegion, "c-org": COrg, "c-roadmap": CRoadmap, "c-team": CTeam, "c-roles": CRoles,
 });
