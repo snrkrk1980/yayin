@@ -718,7 +718,17 @@ function CFunnel({ s, meta, index, total }) {
         return html`<circle key=${i} cx=${x} cy=${ph * FH} r=${2 + (i % 3)} fill=${ph > 0.7 ? C.green : "#fff"} opacity=${0.5 * (frame > 50 ? 1 : 0)} />`;
       })}
     </svg>
-    <div style=${{ position: "absolute", left: 790, right: 120, top: 290 }}>
+    ${s.ranked && html`<div style=${{ position: "absolute", left: 790, right: 120, top: 296 }}>
+      <${Label}>${s.ranked.label}<//>
+      <${Fade} delay=${24} style=${{ marginTop: 14, font: `500 28px/1.3 ${HEAD}`, letterSpacing: "-0.01em" }}>${s.ranked.lead}<//>
+      <div style=${{ marginTop: 22, display: "flex", flexDirection: "column", gap: 12 }}>
+        ${s.ranked.items.map((x, i) => html`<${Pop} key=${i} delay=${40 + i * 8} y=${16} style=${{ ...glass, borderRadius: 14, padding: "14px 22px", display: "flex", alignItems: "center", gap: 22, borderLeft: `4px solid ${i ? C.teal : C.green}` }}>
+          <span style=${{ font: `600 40px/1 ${HEAD}`, color: i ? C.teal : C.green, width: 34, textAlign: "center", flexShrink: 0 }}>${i + 1}</span>
+          <div><div style=${{ font: `600 25px/1.15 ${HEAD}` }}>${x.title}</div><div style=${{ marginTop: 5, font: `400 18px/1.3 ${BODY}`, color: muted }}>${x.text}</div></div>
+        <//>`)}
+      </div>
+    </div>`}
+    ${!s.ranked && html`<div style=${{ position: "absolute", left: 790, right: 120, top: 290 }}>
       <${Label}>${s.quartersLabel}<//>
       <div style=${{ position: "relative", height: 300, marginTop: 24, display: "flex", alignItems: "flex-end", gap: 34 }}>
         ${q.map((x, i) => {
@@ -742,7 +752,7 @@ function CFunnel({ s, meta, index, total }) {
       ${s.split && html`<${Pop} delay=${110} style=${{ marginTop: 22, display: "flex", height: 48, borderRadius: 12, overflow: "hidden", font: `600 20px/48px ${HEAD}` }}>
         ${s.split.map((p, i) => html`<div key=${i} style=${{ width: `${p.share}%`, paddingLeft: 18, whiteSpace: "nowrap", background: i ? "rgba(30,203,208,.35)" : "rgba(0,228,135,.45)" }}>${p.label}</div>`)}
       <//>`}
-    </div>
+    </div>`}
     <${Footer} index=${index} total=${total} title=${meta.title} />
   <//>`;
 }
@@ -913,7 +923,7 @@ function COrbitPair({ s, meta, index, total }) {
 // ---------- 10d. buyume ozeti tablosu: s.columns [{label, sub, hi}], s.rows [{label, color, cells, total}] ----------
 function CSummary({ s, meta, index, total }) {
   const cols = s.columns || [], rows = s.rows || [];
-  const LW = 380, W = 1680, cw = (W - LW) / cols.length, top = 270, HH = 78, RH = rows.length < 5 ? 97 : 92, TH = RH + 16;
+  const dn = !!s.dense, LW = dn ? 300 : 380, W = 1680, cw = (W - LW) / cols.length, top = 270, HH = 78, RH = rows.length < 5 ? 97 : 92, TH = RH + 16;
   const rowY = rows.map((r, i) => HH + i * RH + (r.total ? 12 : 0));
   const H = HH + rows.length * RH + 12 + (TH - RH);
   const hiP = useT(30, 40);
@@ -921,9 +931,9 @@ function CSummary({ s, meta, index, total }) {
     <div style=${pad}><${Head} s=${s} size=${62} max=${1600} /></div>
     <div style=${{ position: "absolute", left: 120, top, width: W, height: H }}>
       ${cols.map((c, i) => c.hi && html`<div key=${"h" + i} style=${{ position: "absolute", left: LW + i * cw, top: 0, width: cw * c.hi, height: H * hiP, borderRadius: 20,
-        background: "linear-gradient(180deg, rgba(0,228,135,.16), rgba(0,228,135,.05))", border: "1.5px solid rgba(0,228,135,.45)", boxSizing: "border-box" }} />`)}
+        background: `linear-gradient(180deg, ${c.hiColor || "#00E487"}29, ${c.hiColor || "#00E487"}0d)`, border: `1.5px solid ${c.hiColor || "#00E487"}73`, boxSizing: "border-box" }} />`)}
       ${cols.map((c, i) => html`<${Fade} key=${i} delay=${10 + i * 4} y=${10} style=${{ position: "absolute", left: LW + i * cw, top: 0, width: cw, height: HH, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-        <div style=${{ font: `600 24px/1.1 ${HEAD}`, color: c.color || "#fff" }}>${c.label}</div>
+        <div style=${{ font: `600 ${dn ? 22 : 24}px/1.1 ${HEAD}`, color: c.color || "#fff" }}>${c.label}</div>
         ${c.sub && html`<div style=${{ marginTop: 6, font: `400 17px/1 ${BODY}`, color: muted }}>${c.sub}</div>`}
       <//>`)}
       ${rows.map((r, ri) => {
@@ -931,13 +941,13 @@ function CSummary({ s, meta, index, total }) {
         return html`<div key=${ri} style=${{ position: "absolute", left: 0, top: rowY[ri], width: W, height: h, borderTop: r.total ? `2px solid ${C.green}` : "1px solid rgba(255,255,255,.12)", opacity: useT(d, 14) }}>
           <div style=${{ position: "absolute", left: 0, top: 0, width: LW, height: "100%", display: "flex", alignItems: "center", gap: 16 }}>
             <i style=${{ width: 12, height: r.total ? 52 : 40, borderRadius: 6, background: r.color, boxShadow: `0 0 16px ${r.color}` }} />
-            <span style=${{ font: `600 ${r.total ? 36 : 29}px/1.1 ${HEAD}` }}>${r.label}</span>
+            <span style=${{ font: `600 ${dn ? (r.total ? 32 : 26) : r.total ? 36 : 29}px/1.1 ${HEAD}` }}>${r.label}</span>
           </div>
           ${r.cells.map((v, ci) => {
             const c = cols[ci], gr = c.kind === "growth", num = typeof v === "number";
             const base = { position: "absolute", left: LW + ci * cw, top: 0, width: cw, height: "100%", display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap" };
             if (gr && v !== "–") return html`<div key=${ci} style=${base}><${Badge} text=${v} delay=${d + 12 + ci * 4} color=${String(v).startsWith("−") ? RED : C.green} /></div>`;
-            return html`<div key=${ci} style=${{ ...base, font: `600 ${(r.total ? 40 : 31) - (c.kind === "small" ? (r.total ? 12 : 7) : 0)}px/1 ${HEAD}`, color: v === "–" ? muted : c.color && r.total ? c.color : "#fff" }}>
+            return html`<div key=${ci} style=${{ ...base, font: `600 ${dn ? (r.total ? 32 : 26) - (c.kind === "small" ? (r.total ? 4 : 2) : 0) : (r.total ? 40 : 31) - (c.kind === "small" ? (r.total ? 12 : 7) : 0)}px/1 ${HEAD}`, color: v === "–" ? muted : c.color && r.total ? c.color : "#fff" }}>
               ${num ? html`<${Counter} to=${v} decimals=${2} prefix="€" suffix="m" delay=${d + ci * 4} dur=${40} />` : v}
             </div>`;
           })}
@@ -1461,7 +1471,7 @@ function CPriorities({ s, meta, index, total }) {
             <div style=${{ font: `600 56px/1 ${HEAD}`, ...gradText(`linear-gradient(120deg, ${C.green}, ${C.teal})`) }}>${String(i + 1).padStart(2, "0")}</div>
             <div style=${{ marginTop: 14, font: `600 ${s.big ? 38 : many ? 25 : 29}px/1.12 ${HEAD}`, letterSpacing: "-0.02em" }}>${p.title}</div>
             ${p.sub && html`<div style=${{ marginTop: 10, font: `500 22px/1.35 ${BODY}`, color: C.green }}>${p.sub}</div>`}
-            ${(p.points || []).map((x, k) => html`<div key=${k} style=${{ marginTop: s.big ? (asks.length ? 11 : 18) : many ? 9 : 12, font: `400 ${s.big ? (asks.length ? 21 : 23) : many ? 17 : 19}px/1.4 ${BODY}`, color: s.big ? "rgba(255,255,255,.88)" : "rgba(255,255,255,.75)", display: "flex", gap: 10 }}>
+            ${(p.points || []).map((x, k) => html`<div key=${k} style=${{ marginTop: p.dense ? 10 : s.big ? (asks.length ? 11 : 18) : many ? 9 : 12, font: `400 ${p.dense ? 22 : s.big ? (asks.length ? 21 : 23) : many ? 17 : 19}px/${p.dense ? 1.3 : 1.4} ${BODY}`, color: s.big ? "rgba(255,255,255,.88)" : "rgba(255,255,255,.75)", display: "flex", gap: 10 }}>
               <span style=${{ color: C.green }}>›</span><span>${x}</span></div>`)}
           </div>
         </div>`;
@@ -1484,16 +1494,16 @@ function CCards({ s, meta, index, total }) {
   const cards = s.cards || [];
   const cols = s.columns || Math.min(cards.length, 3);
   // az kart varsa yazilar buyur, kartlar bos kalmasin
-  const z = cards.length <= 2 ? 1.4 : cards.length <= 4 ? 1.18 : 1;
+  const z0 = cards.length <= 2 ? 1.4 : cards.length <= 4 ? 1.18 : 1;
   return html`<${Frame} dark=${true}>
     <div style=${pad}>
       <${Head} s=${s} size=${60} max=${1500} />
-      <div style=${{ position: "absolute", left: 0, right: 0, top: 200, bottom: s.note ? 56 : 0, display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gridAutoRows: "1fr", gap: 22 }}>
+      <div style=${{ position: "absolute", left: 0, right: 0, top: 200, bottom: s.note ? 56 : 0, display: "grid", gridTemplateColumns: s.widths ? s.widths.map((w) => w + "fr").join(" ") : `repeat(${cols}, 1fr)`, gridAutoRows: "1fr", gap: 22 }}>
         ${cards.map((c, i) => {
-          const col = c.color || C.green;
+          const col = c.color || C.green, z = z0 * (c.scale || 1);
           const d = 18 + i * 8;
           const sweep = interpolate(frame - d, [6, 40], [0, 1], ease);
-          return html`<${Pop} key=${i} delay=${d} style=${{ ...glass, position: "relative", overflow: "hidden", padding: `${24 * z}px ${28 * z}px`, display: "flex", flexDirection: "column", justifyContent: z > 1 && !s.alignTop ? "center" : "flex-start" }}>
+          return html`<${Pop} key=${i} delay=${d} style=${{ ...glass, ...(c.small ? { alignSelf: "center", height: c.small } : {}), position: "relative", overflow: "hidden", padding: `${24 * z}px ${28 * z}px`, display: "flex", flexDirection: "column", justifyContent: z > 1 && !s.alignTop ? "center" : "flex-start" }}>
             <div style=${{ position: "absolute", left: 0, top: 0, height: 3, width: `${sweep * 100}%`, background: `linear-gradient(90deg, transparent, ${col})`, boxShadow: `0 0 18px ${col}` }} />
             ${c.tag && html`<${Label} style=${{ color: col, fontSize: 19 * z }}>${c.tag}<//>`}
             ${c.value != null && (typeof c.value === "object"
@@ -1689,7 +1699,7 @@ function COrg({ s, meta, index, total }) {
 
 // ---------- 11b. iki ulke yan yana: s.sides [{name, color, big, sub, items:[{title, value, text, need, bar}], foot}] ----------
 function CDuo({ s, meta, index, total }) {
-  const g = 56, w = (1680 - g) / 2, top = 252, H = 704;
+  const g = 56, w = (1680 - g) / 2, top = 252, H = 704, rm = !!s.roomy;
   const maxBar = Math.max(...s.sides.flatMap((h) => h.items.map((i) => i.bar || 0)), 0.001);
   const grow = useT(36, 60);
   return html`<${Frame} dark=${true}>
@@ -1701,14 +1711,14 @@ function CDuo({ s, meta, index, total }) {
         ${h.big && html`<span style=${{ font: `600 46px/1 ${HEAD}`, letterSpacing: "-0.03em" }}>${h.big}</span>`}
         ${h.sub && html`<span style=${{ font: `400 20px/1.2 ${BODY}`, color: muted }}>${h.sub}</span>`}
       <//>
-      <div style=${{ flex: 1, display: "flex", flexDirection: "column", gap: 10, minHeight: 0 }}>
-        ${h.items.map((it, i) => html`<${Pop} key=${i} delay=${16 + hi * 8 + i * 6} y=${20} style=${{ ...glass, borderRadius: 16, borderLeft: `4px solid ${h.color}`, flex: 1, maxHeight: 156, padding: "10px 22px", display: "flex", flexDirection: "column", justifyContent: "center", minHeight: 0 }}>
+      <div style=${{ flex: 1, display: "flex", flexDirection: "column", gap: rm ? 24 : 10, minHeight: 0 }}>
+        ${h.items.map((it, i) => html`<${Pop} key=${i} delay=${16 + hi * 8 + i * 6} y=${20} style=${{ ...glass, borderRadius: 16, borderLeft: `4px solid ${h.color}`, flex: 1, maxHeight: rm ? 290 : 156, padding: rm ? "24px 34px" : "10px 22px", display: "flex", flexDirection: "column", justifyContent: "center", minHeight: 0 }}>
           <div style=${{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 18 }}>
-            <span style=${{ font: `600 25px/1.15 ${HEAD}` }}>${it.title}</span>
-            ${it.value && html`<span style=${{ font: `600 28px/1.1 ${HEAD}`, color: h.color, whiteSpace: "nowrap" }}>${it.value}</span>`}
+            <span style=${{ font: `600 ${rm ? 36 : 25}px/1.15 ${HEAD}` }}>${it.title}</span>
+            ${it.value && html`<span style=${{ font: `600 ${rm ? 38 : 28}px/1.1 ${HEAD}`, color: h.color, whiteSpace: "nowrap" }}>${it.value}</span>`}
           </div>
           ${it.bar && html`<div style=${{ marginTop: 9, height: 12, borderRadius: 6, background: "rgba(255,255,255,.07)" }}><div style=${{ width: `${(it.bar / maxBar) * 100 * grow}%`, height: "100%", borderRadius: 6, background: `linear-gradient(90deg, ${h.color}55, ${h.color})`, boxShadow: `0 0 16px ${h.color}66` }} /></div>`}
-          ${it.text && html`<div style=${{ marginTop: 5, font: `400 18px/1.35 ${BODY}`, color: "rgba(255,255,255,.78)" }}>${it.text}</div>`}
+          ${it.text && html`<div style=${{ marginTop: rm ? 14 : 5, font: `400 ${rm ? 24 : 18}px/1.35 ${BODY}`, color: "rgba(255,255,255,.78)" }}>${it.text}</div>`}
           ${it.need && html`<div style=${{ marginTop: 4, font: `500 18px/1.35 ${BODY}`, color: C.amber }}>Need · ${it.need}</div>`}
         <//>`)}
       </div>
@@ -1763,10 +1773,14 @@ function CRanked({ s, meta, index, total }) {
         borderRadius: 18, borderLeft: `6px solid ${c}`, background: first ? `linear-gradient(90deg, ${c}44, ${c}0d)` : `linear-gradient(90deg, ${c}22, rgba(10,20,34,.35))`, boxShadow: first ? `0 0 ${glow}px ${c}66` : "none" }}>
         <div style=${{ width: w0 + 60 - i * step, height: "100%", padding: "0 30px", boxSizing: "border-box", display: "flex", alignItems: "center", gap: 30 }}>
           <span style=${{ font: `600 ${first ? 76 : 58}px/1 ${HEAD}`, color: c, width: 62, textAlign: "center", flexShrink: 0 }}>${i + 1}</span>
-          <div>
+          <div style=${{ flex: 1, minWidth: 0 }}>
             <div style=${{ font: `600 ${first ? 36 : 30}px/1.12 ${HEAD}` }}>${x.title}</div>
             <div style=${{ marginTop: 7, font: `400 21px/1.35 ${BODY}`, color: "rgba(255,255,255,.82)" }}>${x.text}</div>
           </div>
+          ${x.value && html`<div style=${{ flexShrink: 0, textAlign: "right" }}>
+            <div style=${{ font: `600 ${first ? 40 : 34}px/1 ${HEAD}`, letterSpacing: "-0.02em", color: c }}>${x.value}</div>
+            ${s.valueLabel && html`<div style=${{ marginTop: 6, font: `600 13px/1 ${HEAD}`, letterSpacing: ".14em", textTransform: "uppercase", color: "rgba(255,255,255,.6)" }}>${s.valueLabel}</div>`}
+          </div>`}
         </div>
       </div>`;
     })}
@@ -1855,8 +1869,9 @@ function CFinale({ s, meta, index, total }) {
         <div style=${{ marginTop: 12, font: `400 21px/1.4 ${BODY}`, color: "rgba(255,255,255,.84)" }}>${it.text}</div>
       <//>`)}
     </div>
-    <div style=${{ position: "absolute", left: 120, right: 120, top: 732, display: "grid", gridTemplateColumns: `repeat(${(s.pills || []).length}, 1fr)`, gap: 22 }}>
-      ${(s.pills || []).map((p, i) => html`<${Pop} key=${i} delay=${124 + i * 10} style=${{ padding: "18px 28px", borderRadius: 16, border: `1.5px solid ${C.amber}88`, background: "rgba(255,181,71,.10)", textAlign: "center", font: `600 27px/1.25 ${HEAD}` }}>${p}<//>`)}
+    ${s.pillsLabel && html`<${Fade} delay=${118} style=${{ position: "absolute", left: 120, right: 120, top: 726, font: `600 16px/1 ${HEAD}`, letterSpacing: ".16em", textTransform: "uppercase", color: C.amber }}>${s.pillsLabel}<//>`}
+    <div style=${{ position: "absolute", left: 120, right: 120, top: s.pillsLabel ? 758 : 732, display: "grid", gridTemplateColumns: `repeat(${(s.pills || []).length}, 1fr)`, gap: 22 }}>
+      ${(s.pills || []).map((p, i) => html`<${Pop} key=${i} delay=${124 + i * 10} style=${{ padding: "18px 28px", borderRadius: 16, border: `1.5px solid ${C.amber}88`, background: "rgba(255,181,71,.10)", textAlign: "center", font: `600 ${typeof p === "string" ? 27 : 24}px/1.25 ${HEAD}` }}>${typeof p === "string" ? p : html`<span style=${{ color: C.amber }}>${p.title}</span> ${p.text}`}<//>`)}
     </div>
     <${Fade} delay=${150} style=${{ position: "absolute", left: 120, right: 120, top: 858, textAlign: "center", font: `600 46px/1.1 ${HEAD}`, color: C.green }}>${s.end}<//>
     <${Footer} index=${index} total=${total} title=${meta.title} />
@@ -1905,16 +1920,16 @@ function CReal({ s, meta, index, total }) {
 function CTeam({ s, meta, index, total }) {
   const teams = s.teams || [];
   const g = 18, L = 120, W = 1680;
-  const U = teams.reduce((a, t) => a + (t.span || 1), 0);
+  const U = teams.reduce((a, t) => a + (t.wspan || t.span || 1), 0); // wspan: yalniz genislik agirligi (kesirli olabilir)
   const u = (W - g * (U - 1)) / U;
   let at = 0;
   const cols = teams.map((t) => {
-    const span = t.span || 1, x = L + at * (u + g), w = span * u + (span - 1) * g;
-    at += span;
+    const span = t.span || 1, ws = t.wspan || span, x = L + at * (u + g), w = ws * u + (ws - 1) * g;
+    at += ws;
     return { ...t, span, x, w, cx: x + w / 2 };
   });
   // compact:true -> uyeler tek satir (ad, sehir, sag tarafta deger m.value, istege bagli m.tag rozeti); uzun listeler sigar
-  const cp = !!s.compact, tight = cp && cols.some((t) => (t.members || []).length > 8 && t.members.some((m) => m.group));
+  const cp = !!s.compact, tight = cp && cols.some((t) => (t.members || []).length > 8 && t.members.some((m) => m.group || m.divider));
   const lineY = 368, headTop = 392, headH = cp ? 96 : 104, memTop = cp ? headTop + headH + 16 : 512;
   const grow = useT(14, 30);
   // dotted:true -> kesikli cizgiyle bagli ekip (dogrudan bagli degil): kesikli baglanti ve kesikli cerceve
@@ -1925,6 +1940,8 @@ function CTeam({ s, meta, index, total }) {
   // oneLine:true -> ekip etiketleri tek satir; hepsi ayni punto, en uzun etikete gore kucultulur
   const one = s.oneLine ? { whiteSpace: "nowrap", letterSpacing: ".05em", fontSize: Math.min(14, ...cols.map((t) => (t.w - 32) / (t.team.length * 0.74))) } : null;
   let k = 0;
+  const dv = (m, mi, c) => m.divider && html`<${Fade} key=${"dv" + mi} delay=${44 + k * 2} style=${{ gridColumn: "1 / -1", marginTop: m.dashed ? 6 : 0, paddingTop: m.dashed ? 10 : 0,
+    borderTop: m.dashed ? `2px dashed ${c}99` : "none", font: `600 13px/1 ${HEAD}`, letterSpacing: ".14em", textTransform: "uppercase", color: c }}>${m.divider}<//>`;
   return html`<${Frame} dark=${true}>
     <div style=${pad}>
       <${Head} s=${s} size=${54} max=${1300} />
@@ -1956,20 +1973,20 @@ function CTeam({ s, meta, index, total }) {
           <div style=${{ marginTop: 6, font: `400 15px/1.2 ${BODY}`, color: muted }}>${t.role}</div>
         <//>
         <div style=${{ position: "absolute", left: t.x, top: memTop, width: t.w, display: "grid", gridTemplateColumns: `repeat(${t.span}, 1fr)`, gap: tight ? 5 : cp ? 7 : 10 }}>
-          ${(t.members || []).map((m, mi) => cp ? html`<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${18} style=${{ ...glass, borderRadius: 10,
-            borderLeft: `3px solid ${c}`, padding: s.big ? "11px 22px" : tight ? "5px 14px" : "8px 14px", display: "flex", alignItems: "baseline", gap: 10, ...(m.group ? { marginTop: 24, position: "relative" } : {}) }}>
+          ${(t.members || []).map((m, mi) => cp ? html`${dv(m, mi, c)}<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${18} style=${{ ...glass, borderRadius: 10,
+            borderLeft: `3px solid ${c}`, padding: s.big ? "11px 22px" : tight ? "5px 14px" : "8px 14px", display: "flex", alignItems: "baseline", gap: 10, ...(m.group ? { marginTop: 24, position: "relative" } : {}), ...(m.spacer ? { visibility: "hidden" } : {}) }}>
             ${m.group && html`<span style=${{ position: "absolute", left: 0, top: -20, font: `600 13px/1 ${HEAD}`, letterSpacing: ".12em", textTransform: "uppercase", color: c }}>${m.group}</span>`}
             <span style=${{ font: `600 ${s.big ? 25 : 19}px/1.15 ${HEAD}`, whiteSpace: "nowrap" }}>${m.name}</span>
             ${m.tag && html`<span style=${{ font: `600 12px/1 ${BODY}`, color: "#0b1622", background: c, borderRadius: 6, padding: "3px 7px", whiteSpace: "nowrap" }}>${m.tag}</span>`}
             ${m.city && html`<span style=${{ font: `400 13px/1 ${BODY}`, color: muted, whiteSpace: "nowrap" }}>${m.city}</span>`}
             <span style=${{ marginLeft: "auto", font: `600 19px/1.15 ${HEAD}`, color: c, whiteSpace: "nowrap" }}>${m.value}</span>
-          <//>` : html`<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${24} style=${{ ...glass, borderRadius: 12,
-            ...(m.dotted ? { border: `1.5px dashed ${c}` } : { borderLeft: `3px solid ${c}` }), padding: "10px 12px" }}>
+          <//>` : html`${dv(m, mi, c)}<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${24} style=${{ ...glass, borderRadius: 12,
+            ...(m.dotted ? { border: `1.5px dashed ${c}` } : { borderLeft: `3px solid ${c}` }), padding: "10px 12px", ...(m.spacer ? { visibility: "hidden" } : {}) }}>
             <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", columnGap: 8, rowGap: 2 }}>
-              <span style=${{ font: `600 20px/1.15 ${HEAD}` }}>${m.name}</span>
+              <span style=${{ font: `600 ${s.nameSize || 20}px/1.15 ${HEAD}` }}>${m.name}</span>
               ${m.tag && html`<span style=${{ font: `600 14px/1 ${BODY}`, color: "#0b1622", background: c, borderRadius: 6, padding: "4px 8px", whiteSpace: "nowrap" }}>${m.tag}</span>`}
               ${m.value && html`<span style=${{ marginLeft: "auto", font: `600 20px/1.15 ${HEAD}`, color: c, whiteSpace: "nowrap" }}>${m.value}</span>`}
-              ${m.city && html`<span style=${{ font: `500 13px/1 ${BODY}`, color: c, whiteSpace: "nowrap" }}>${m.city}</span>`}
+              ${m.city && html`<span style=${{ marginLeft: "auto", font: `500 13px/1 ${BODY}`, color: c, whiteSpace: "nowrap" }}>${m.city}</span>`}
             </div>
             ${m.role && html`<div style=${{ marginTop: 4, font: `400 15px/1.25 ${BODY}`, color: muted }}>${m.role}</div>`}
           <//>`)}
