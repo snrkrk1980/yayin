@@ -759,16 +759,49 @@ function MainStats({ m, delay, big }) {
 }
 
 // ---------- 10b. iki proje kanali yan yana: s.pair [{name, color, main, quarters, lists}] ----------
-function PairHalf({ h, x, w, delay }) {
+// iki kanalin toplami, en altta tek serit: t {name, main {actual, target, badge, stats}, quarters}
+function TotalStrip({ t, delay }) {
+  const frame = useCurrentFrame(), m = t.main, p = useT(delay, 60);
+  const R = 50, len = 2 * Math.PI * R, ratio = m.actual / m.target, col = ratio >= 1 ? C.green : RED;
+  const mr = 30, ml = Math.PI * mr;
+  return html`<${Pop} delay=${delay - 6} style=${{ ...glass, position: "absolute", left: 120, top: 786, width: 1680, height: 150, boxSizing: "border-box", borderRadius: 22, background: "rgba(255,255,255,.08)", borderTop: "3px solid #fff" }}>
+    <svg width="120" height="120" viewBox="0 0 120 120" style=${{ position: "absolute", left: 24, top: 15, overflow: "visible" }}>
+      <circle cx="60" cy="60" r=${R} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="11" />
+      <circle cx="60" cy="60" r=${R} fill="none" stroke=${col} strokeWidth="11" strokeLinecap="round" transform="rotate(-90 60 60)"
+        strokeDasharray=${len} strokeDashoffset=${len * (1 - Math.min(1, ratio * p))} style=${{ filter: `drop-shadow(0 0 10px ${col})` }} />
+      ${ratio > 1 && html`<circle cx="60" cy="60" r=${R - 15} fill="none" stroke=${C.amber} strokeWidth="5" strokeLinecap="round" transform="rotate(-90 60 60)"
+        strokeDasharray=${2 * Math.PI * (R - 15)} strokeDashoffset=${2 * Math.PI * (R - 15) * (1 - Math.max(0, ratio * p - 1))} />`}
+      <text x="60" y="67" textAnchor="middle" fill="#fff" opacity=${p} style=${{ font: `600 20px ${HEAD}` }}>${m.badge}</text>
+    </svg>
+    <div style=${{ position: "absolute", left: 166, top: 26 }}>
+      <div style=${{ font: `600 26px/1.1 ${HEAD}` }}>${t.name}</div>
+      <${Counter} to=${m.actual} decimals=${3} prefix="€" suffix="m" delay=${delay} dur=${60} style=${{ display: "block", marginTop: 12, font: `600 52px/1 ${HEAD}`, letterSpacing: "-0.03em" }} />
+    </div>
+    <div style=${{ position: "absolute", left: 500, top: 26, width: 540 }}><${MainStats} m=${m} delay=${delay + 10} /></div>
+    <div style=${{ position: "absolute", left: 1076, right: 20, top: 16, bottom: 16, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
+      ${t.quarters.map((q, i) => { const tq = useT(delay + 16 + i * 6, 40), pos = q.actual >= q.target, c = pos ? C.green : RED;
+        return html`<div key=${i} style=${{ borderRadius: 14, background: "rgba(255,255,255,.05)", textAlign: "center", paddingTop: 10 }}>
+          <svg width="76" height="40" viewBox="0 0 76 40" style=${{ overflow: "visible" }}>
+            <path d=${`M${38 - mr} 38 A${mr} ${mr} 0 0 1 ${38 + mr} 38`} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="7" strokeLinecap="round" />
+            <path d=${`M${38 - mr} 38 A${mr} ${mr} 0 0 1 ${38 + mr} 38`} fill="none" stroke=${c} strokeWidth="7" strokeLinecap="round" strokeDasharray=${ml} strokeDashoffset=${ml * (1 - Math.min(q.actual / q.target * tq, 1))} />
+          </svg>
+          <div style=${{ marginTop: 4, font: `600 18px/1 ${HEAD}`, color: c }}>${q.variance}</div>
+          <div style=${{ marginTop: 6, font: `600 16px/1 ${HEAD}` }}>${q.label}</div>
+          <div style=${{ marginTop: 5, font: `400 13px/1.2 ${BODY}`, color: muted, whiteSpace: "nowrap" }}>€${fmt(q.actual, 2)}m vs €${fmt(q.target, 2)}m</div>
+        </div>`; })}
+    </div>
+  <//>`;
+}
+function PairHalf({ h, x, w, delay, tight }) {
   const frame = useCurrentFrame();
   const col = h.color || C.green, m = h.main;
   const p = useT(delay, 70);
   const R = 104, len = 2 * Math.PI * R, r2 = R - 26, len2 = 2 * Math.PI * r2;
   const ratio = m.actual / m.target;
   const mr = 52, ml = Math.PI * mr;
-  return html`<div style=${{ position: "absolute", left: x, top: 258, width: w }}>
-    <div style=${{ display: "flex", alignItems: "center", gap: 34, height: 240 }}>
-      <svg width="240" height="240" viewBox="0 0 240 240" style=${{ overflow: "visible", flexShrink: 0 }}>
+  return html`<div style=${{ position: "absolute", left: x, top: tight ? 250 : 258, width: w }}>
+    <div style=${{ display: "flex", alignItems: "center", gap: 34, height: tight ? 196 : 240 }}>
+      <svg width=${tight ? 196 : 240} height=${tight ? 196 : 240} viewBox="0 0 240 240" style=${{ overflow: "visible", flexShrink: 0 }}>
         <circle cx="120" cy="120" r=${R} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="18" />
         <circle cx="120" cy="120" r=${R} fill="none" stroke=${col} strokeWidth="18" strokeLinecap="round" transform="rotate(-90 120 120)"
           strokeDasharray=${len} strokeDashoffset=${len * (1 - Math.min(1, ratio * p))} style=${{ filter: `drop-shadow(0 0 12px ${col})` }} />
@@ -779,15 +812,15 @@ function PairHalf({ h, x, w, delay }) {
       </svg>
       <div>
         <div style=${{ font: `600 34px/1.1 ${HEAD}`, color: col }}>${h.name}</div>
-        <${Counter} to=${m.actual} decimals=${3} prefix="€" suffix="m" delay=${delay} dur=${70} style=${{ display: "block", marginTop: m.stats ? 10 : 14, font: `600 ${m.stats ? 64 : 72}px/1 ${HEAD}`, letterSpacing: "-0.03em" }} />
-        ${m.stats ? html`<div style=${{ marginTop: 18, width: w - 274 }}><${MainStats} m=${m} delay=${delay + 20} /></div>` : html`<div style=${{ marginTop: 14, font: `400 21px/1.3 ${BODY}`, color: muted }}>${m.label} · ${m.vs}</div>`}
+        <${Counter} to=${m.actual} decimals=${3} prefix="€" suffix="m" delay=${delay} dur=${70} style=${{ display: "block", marginTop: m.stats ? 10 : 14, font: `600 ${tight ? 56 : m.stats ? 64 : 72}px/1 ${HEAD}`, letterSpacing: "-0.03em" }} />
+        ${m.stats ? html`<div style=${{ marginTop: tight ? 12 : 18, width: w - (tight ? 230 : 274) }}><${MainStats} m=${m} delay=${delay + 20} /></div>` : html`<div style=${{ marginTop: 14, font: `400 21px/1.3 ${BODY}`, color: muted }}>${m.label} · ${m.vs}</div>`}
       </div>
     </div>
-    <div style=${{ marginTop: 22, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+    <div style=${{ marginTop: tight ? 14 : 22, display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
       ${(h.quarters || []).map((q, i) => {
         const d = delay + 16 + i * 8, t = useT(d, 46);
         const pos = q.actual >= q.target, c = pos ? C.green : RED;
-        return html`<${Pop} key=${i} delay=${d - 6} style=${{ ...glass, borderRadius: 18, padding: "16px 8px 14px", textAlign: "center" }}>
+        return html`<${Pop} key=${i} delay=${d - 6} style=${{ ...glass, borderRadius: 18, padding: tight ? "12px 8px 10px" : "16px 8px 14px", textAlign: "center" }}>
           <svg width="124" height="64" viewBox="0 0 124 64" style=${{ overflow: "visible" }}>
             <path d=${`M${62 - mr} 62 A${mr} ${mr} 0 0 1 ${62 + mr} 62`} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="10" strokeLinecap="round" />
             <path d=${`M${62 - mr} 62 A${mr} ${mr} 0 0 1 ${62 + mr} 62`} fill="none" stroke=${c} strokeWidth="10" strokeLinecap="round"
@@ -799,10 +832,10 @@ function PairHalf({ h, x, w, delay }) {
         <//>`;
       })}
     </div>
-    <div style=${{ marginTop: 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-      ${(h.lists || []).map((L, i) => html`<${Pop} key=${i} delay=${delay + 56 + i * 8} style=${{ ...glass, borderRadius: 18, padding: "16px 16px" }}>
+    <div style=${{ marginTop: tight ? 12 : 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      ${(h.lists || []).map((L, i) => html`<${Pop} key=${i} delay=${delay + 56 + i * 8} style=${{ ...glass, borderRadius: 18, padding: tight ? "12px 16px" : "16px 16px" }}>
         <${Label} style=${{ fontSize: 16, color: i ? RED : C.green }}>${L.title}<//>
-        ${L.items.map((it, k) => html`<div key=${k} style=${{ marginTop: 8, display: "flex", gap: 9, font: `400 17px/1.3 ${BODY}`, letterSpacing: "-0.01em" }}>
+        ${L.items.map((it, k) => html`<div key=${k} style=${{ marginTop: tight ? 5 : 8, display: "flex", gap: 9, font: `400 ${tight ? 16 : 17}px/1.3 ${BODY}`, letterSpacing: "-0.01em" }}>
           <span style=${{ color: i ? RED : C.green }}>•</span><span>${it}</span></div>`)}
       <//>`)}
     </div>
@@ -812,8 +845,9 @@ function CGaugesPair({ s, meta, index, total }) {
   const g = 64, w = (1680 - g) / 2;
   return html`<${Frame} dark=${true}>
     <div style=${pad}><${Head} s=${s} size=${54} max=${1600} /></div>
-    <div style=${{ position: "absolute", left: 959, top: 250, width: 2, height: 690 * useT(10, 50), background: "linear-gradient(180deg, transparent, rgba(255,255,255,.25), transparent)" }} />
-    ${s.pair.map((h, i) => html`<${PairHalf} key=${i} h=${h} x=${120 + i * (w + g)} w=${w} delay=${16 + i * 12} />`)}
+    <div style=${{ position: "absolute", left: 959, top: 250, width: 2, height: (s.total ? 500 : 690) * useT(10, 50), background: "linear-gradient(180deg, transparent, rgba(255,255,255,.25), transparent)" }} />
+    ${s.pair.map((h, i) => html`<${PairHalf} key=${i} h=${h} x=${120 + i * (w + g)} w=${w} delay=${16 + i * 12} tight=${!!s.total} />`)}
+    ${s.total && html`<${TotalStrip} t=${s.total} delay=${70} />`}
     <${Footer} index=${index} total=${total} title=${meta.title} />
   <//>`;
 }
