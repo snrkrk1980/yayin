@@ -1878,18 +1878,26 @@ function CPartnerMap({ s, meta, index, total }) {
       ${(s.partners || []).map((p, i) => {
         const [x, y] = proj(p.lon, p.lat), q = interpolate(frame, [40 + i * 8, 60 + i * 8], [0, 1], ease), col = p.color || "#fff", r = 24;
         return html`<g key=${"pt" + i} opacity=${q}>
+          ${p.color && p.pulse && html`<circle cx=${x} cy=${y} r=${14 + ((frame / 40 + i * 0.2) % 1) * 46} fill="none" stroke=${col} strokeWidth="2" opacity=${1 - ((frame / 40 + i * 0.2) % 1)} />`}
           <path d=${`M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`} fill=${`${col}22`} stroke=${col} strokeWidth="2.5" style=${{ filter: `drop-shadow(0 0 8px ${col})` }} />
-          ${p.label && html`<circle cx=${x} cy=${y} r="9" fill=${col} />
+          ${p.color && html`<circle cx=${x} cy=${y} r="9" fill=${col} />`}
+          ${p.label && html`
             <text x=${x + (p.lx || 34)} y=${y + 8} textAnchor=${(p.lx || 34) < 0 ? "end" : "start"} fill="#fff" style=${{ font: `600 24px ${HEAD}` }}>${p.label}</text>`}
         </g>`;
       })}
       ${(s.legend || []).map((L, i) => html`<g key=${"lg" + i} opacity=${useT(70 + i * 6, 16)} transform=${`translate(${W - 300}, ${H - 120 + i * 34})`}>
-        ${L[0] === "partner" ? html`<path d="M10 -2L22 10L10 22L-2 10Z" fill="rgba(255,255,255,.13)" stroke="#fff" strokeWidth="2" />` : html`<circle cx="10" cy="10" r="8" fill=${C.green} />`}
+        ${L[0] === "partner" ? html`<path d="M10 -2L22 10L10 22L-2 10Z" fill="rgba(255,255,255,.13)" stroke="#fff" strokeWidth="2" />` : L[0] === "box" ? html`<rect x="-4" y="1" width="28" height="18" rx="5" fill="rgba(7,19,33,.94)" stroke="#fff" strokeWidth="2" />` : html`<circle cx="10" cy="10" r="8" fill=${C.green} />`}
         <text x="36" y="17" fill="rgba(255,255,255,.85)" style=${{ font: `400 19px ${BODY}` }}>${L[1]}</text>
       </g>`)}
       ${places.map((p, i) => {
         const [x, y] = proj(p.lon, p.lat);
         const q = interpolate(frame, [56 + i * 10, 76 + i * 10], [0, 1], ease);
+        if (p.cx != null) { const fw = 270, fh = 84, fx = p.cx - fw / 2, fy = p.cy - fh / 2;
+          return html`<g key=${i} opacity=${q}>
+            <rect x=${fx} y=${fy} width=${fw} height=${fh} rx="14" fill="rgba(7,19,33,.94)" stroke=${p.color} strokeWidth="2" style=${{ filter: `drop-shadow(0 0 10px ${p.color}55)` }} />
+            <text x=${fx + 20} y=${fy + 36} fill=${p.color} style=${{ font: `600 27px ${HEAD}` }}>${p.name}</text>
+            <text x=${fx + 20} y=${fy + 65} fill="rgba(255,255,255,.85)" style=${{ font: `400 17px ${BODY}` }}>${p.text}</text>
+          </g>`; }
         const pulse = (frame / 40 + i * 0.25) % 1;
         const bx = x + (p.dx || 20), by = y + (p.dy || 20);
         const ax = Math.max(bx, Math.min(x, bx + CW)), ay = y < by ? by : y > by + CH ? by + CH : y;
