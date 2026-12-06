@@ -582,7 +582,7 @@ function CHero({ s, meta }) {
       })}
     </div>
     <${Fade} delay=${70} style=${{ position: "absolute", left: 120, right: 120, bottom: 56, display: "flex", gap: 40, alignItems: "baseline", font: `400 23px/1.3 ${BODY}`, color: "rgba(255,255,255,.7)" }}>
-      ${s.role
+      ${s.noLead ? null : s.role
         ? html`<span><span style=${{ font: `600 25px/1.2 ${HEAD}`, color: "#fff" }}>${s.presenter || meta.presenter}</span><span style=${{ marginLeft: 18 }}>${s.role}</span></span>`
         : html`<span><span style=${{ font: `600 25px/1.2 ${HEAD}`, color: "#fff" }}>${s.leadLabel || "Cluster lead"}: </span><span style=${{ font: `500 25px/1.2 ${HEAD}`, color: "#fff" }}>${s.presenter || meta.presenter}</span></span>`}
       ${s.date && html`<span style=${{ color: C.green }}>${s.date}</span>`}
@@ -805,7 +805,7 @@ function CList({ s, meta, index, total }) {
   return html`<${Frame} dark=${true}>
     <div style=${pad}><${THead} s=${s} size=${56} /></div>
     ${s.jab && html`<${Fade} delay=${16} y=${10} style=${{ position: "absolute", left: 120, top: 236, right: 120, font: `italic 400 28px/1.35 ${BODY}`, color: "rgba(255,255,255,.85)" }}>${s.jab}<//>`}
-    <div style=${{ position: "absolute", left: 120, right: 120, top: s.jab ? 320 : 280, bottom: s.note ? 120 : 90, display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gridAutoRows: "1fr", gap: 18 }}>
+    <div style=${{ position: "absolute", left: 120, right: 120, top: s.gridTop || (s.jab ? 320 : 280), bottom: s.note ? 120 : 90, display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gridAutoRows: "1fr", gap: 18 }}>
       ${items.map((it, i) => {
         const col = REGION[it.r] || NEUTRAL;
         return html`<${Pop} key=${i} delay=${24 + i * 6} y=${26} style=${{ ...glass, borderRadius: 16, padding: "18px 22px", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
