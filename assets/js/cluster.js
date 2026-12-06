@@ -10,7 +10,15 @@ import {
   Frame, Footer, Kicker, RiseText, Fade, Logo, registerSlideTypes,
 } from "./slides.js";
 
-const fmt = (v, d = 0) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (v, d = 0, loc = "en-US") => v.toLocaleString(loc, { minimumFractionDigits: d, maximumFractionDigits: d });
+// slayt dili: s.locale ("tr-TR" gibi) sayilarin ondalik/binlik ayiracini belirler (2.37 -> 2,37)
+const LocCtx = React.createContext("en-US");
+const withLoc = (Comp) => (props) => {
+  const loc = (props.s && props.s.locale) || "en-US";
+  const inner = html`<${LocCtx.Provider} value=${loc}><${Comp} ...${props} /><//>`;
+  // lang: buyuk harf donusumu Turkce kurala uysun (bolgemiz -> BÖLGEMİZ, I degil İ)
+  return loc === "en-US" ? inner : html`<div lang=${loc.slice(0, 2)} style=${{ display: "contents" }}>${inner}</div>`;
+};
 const glass = { background: "rgba(20,25,34,.9)", border: "1px solid rgba(255,255,255,.12)", borderRadius: 20 };
 const muted = "rgba(255,255,255,.66)";
 const ease = { ...clamp, easing: Easing.out(Easing.cubic) };
@@ -24,7 +32,8 @@ function useT(delay, dur = 40) {
 }
 function Counter({ to, from = 0, decimals = 0, prefix = "", suffix = "", delay = 0, dur = 45, style }) {
   const p = useT(delay, dur);
-  return html`<span style=${{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", ...style }}>${prefix}${fmt(from + (to - from) * p, decimals)}${suffix}</span>`;
+  const loc = React.useContext(LocCtx);
+  return html`<span style=${{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", ...style }}>${prefix}${fmt(from + (to - from) * p, decimals, loc)}${suffix}</span>`;
 }
 function Pop({ delay = 0, children, style, y = 34, x = 0 }) {
   const p = useSpring(delay, { damping: 16, stiffness: 110, mass: 0.8 });
@@ -183,7 +192,7 @@ function CBridge({ s, meta, index, total }) {
           ${isTot
             ? html`<${Counter} to=${b.value} decimals=${1} prefix=${unit.prefix} suffix=${unit.suffix} delay=${d + 14} dur=${30}
                 style=${{ font: `${b.hl ? 700 : 600} ${b.hl ? 40 : 34}px/1 ${HEAD}`, color: b.hl ? C.green : "#fff" }} />`
-            : html`<span style=${{ font: `600 30px/1 ${HEAD}`, color: NEUTRAL }}>+${unit.prefix}${fmt(b.value, 1)}${unit.suffix}</span>`}
+            : html`<span style=${{ font: `600 30px/1 ${HEAD}`, color: NEUTRAL }}>+${unit.prefix}${fmt(b.value, 1, s.locale)}${unit.suffix}</span>`}
         </div>
         <${Fade} delay=${d + 4} y=${10} style=${{ position: "absolute", left: x - 120, width: 240, top: bottom + 16, textAlign: "center",
           font: `${isTot ? 600 : 400} 21px/1.25 ${isTot ? HEAD : BODY}`, color: isTot ? "#fff" : muted }}>${b.label}<//>
@@ -573,7 +582,9 @@ function CHero({ s, meta }) {
       })}
     </div>
     <${Fade} delay=${70} style=${{ position: "absolute", left: 120, right: 120, bottom: 56, display: "flex", gap: 40, alignItems: "baseline", font: `400 23px/1.3 ${BODY}`, color: "rgba(255,255,255,.7)" }}>
-      <span><span style=${{ font: `600 25px/1.2 ${HEAD}`, color: "#fff" }}>${s.leadLabel || "Cluster lead"}: </span><span style=${{ font: `500 25px/1.2 ${HEAD}`, color: "#fff" }}>${s.presenter || meta.presenter}</span></span>
+      ${s.role
+        ? html`<span><span style=${{ font: `600 25px/1.2 ${HEAD}`, color: "#fff" }}>${s.presenter || meta.presenter}</span><span style=${{ marginLeft: 18 }}>${s.role}</span></span>`
+        : html`<span><span style=${{ font: `600 25px/1.2 ${HEAD}`, color: "#fff" }}>${s.leadLabel || "Cluster lead"}: </span><span style=${{ font: `500 25px/1.2 ${HEAD}`, color: "#fff" }}>${s.presenter || meta.presenter}</span></span>`}
       ${s.date && html`<span style=${{ color: C.green }}>${s.date}</span>`}
     <//>
   <//>`;
@@ -999,4 +1010,4 @@ function CEnablers({ s, meta, index, total }) {
   <//>`;
 }
 
-registerSlideTypes({ "c-regions": CRegions, "c-forces": CForces, "c-enablers": CEnablers, "c-pillar": CPillar, "c-roadmap": CRoadmap, "c-territory": CTerritory, "c-list": CList, "c-facts": CFacts, "c-hero": CHero, "c-support": CSupport, "c-moves": CMoves, "c-blocks": CBlocks, "c-onepage": COnePage, "c-bridge": CBridge, "c-actions": CActions, "c-needs": CNeeds, "c-commit": CCommit });
+registerSlideTypes(Object.fromEntries(Object.entries({ "c-regions": CRegions, "c-forces": CForces, "c-enablers": CEnablers, "c-pillar": CPillar, "c-roadmap": CRoadmap, "c-territory": CTerritory, "c-list": CList, "c-facts": CFacts, "c-hero": CHero, "c-support": CSupport, "c-moves": CMoves, "c-blocks": CBlocks, "c-onepage": COnePage, "c-bridge": CBridge, "c-actions": CActions, "c-needs": CNeeds, "c-commit": CCommit }).map(([k, v]) => [k, withLoc(v)])));
