@@ -2152,9 +2152,138 @@ function CRoadmap({ s, meta, index, total }) {
   <//>`;
 }
 
+// ---------- kisi bazli karne: s.years, s.rows [{name, sub, cells:[{t,a,tag}|{text}], noSum}], s.total ----------
+const pctCol = (p) => (p >= 100 ? C.green : p >= 60 ? C.amber : RED);
+function CScorecard({ s, meta, index, total }) {
+  const ys = s.years || [], rows = [...(s.rows || []), ...(s.total ? [{ ...s.total, team: true, split: true }] : [])];
+  const L = 120, W = 1680, base = 812, PX = 2.3, BW = 50, BG = 8, n = rows.length, slot = W / n;
+  const sum = (r) => {
+    const cs = r.cells.filter((c) => c && !c.text && !c.tag);
+    const t = cs.reduce((x, c) => x + c.t, 0), a = cs.reduce((x, c) => x + c.a, 0);
+    return t ? Math.round((a / t) * 100) : null;
+  };
+  const p100 = base - 100 * PX, lineP = useT(10, 30);
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}><${Head} s=${s} size=${58} max=${1680} /></div>
+    <div style=${{ position: "absolute", left: L, top: 0, width: W, height: 1080 }}>
+      ${rows.map((r, i) => {
+        const sm = r.noSum ? null : sum(r), col = r.team ? C.teal : sm == null ? "rgba(255,255,255,.4)" : pctCol(sm), x = i * slot;
+        const d = 16 + i * 8, q = useT(d, 16);
+        const gw = ys.length * BW + (ys.length - 1) * BG, gx = x + (slot - gw) / 2;
+        const [first, ...rest] = r.name.split(" ");
+        return html`<div key=${i}>
+          ${r.split && html`<div style=${{ position: "absolute", left: x - 1, top: 300, height: 660, width: 0, borderLeft: "2px dashed rgba(255,255,255,.18)", opacity: q }} />`}
+          <div style=${{ position: "absolute", left: x + 10, width: slot - 20, top: 300, height: 660, borderRadius: 22, opacity: q,
+            background: `linear-gradient(180deg, ${col}08, ${col}${r.team ? "24" : "1c"})`, border: `1.5px solid ${col}${r.team ? "88" : "55"}` }} />
+          ${r.cells.map((c, k) => {
+            const bx = gx + k * (BW + BG), bq = useT(d + 10 + k * 6, 36);
+            if (!c || c.text) return html`<div key=${k} style=${{ position: "absolute", left: bx - 10, width: BW + 20, top: base - 34, textAlign: "center", font: `500 14px/1.1 ${BODY}`, color: "rgba(255,255,255,.45)", opacity: bq }}>${c ? c.text : "—"}</div>`;
+            const p = Math.round((c.a / c.t) * 100), bc = c.tag ? "rgba(255,255,255,.32)" : pctCol(p), h = Math.min(p, 200) * PX * bq;
+            return html`<div key=${k}>
+              <div style=${{ position: "absolute", left: bx, width: BW, top: base - h, height: h, borderRadius: "10px 10px 3px 3px",
+                background: c.tag ? bc : `linear-gradient(180deg, ${bc}, ${bc}99)`, boxShadow: c.tag ? "none" : `0 0 18px ${bc}55` }} />
+              <div style=${{ position: "absolute", left: bx - 16, width: BW + 32, top: base - h - 50, textAlign: "center", opacity: bq }}>
+                <div style=${{ font: `600 ${c.tag ? 15 : 21}px/1 ${HEAD}`, color: c.tag ? "rgba(255,255,255,.6)" : bc, whiteSpace: "nowrap" }}>${c.tag || p + "%"}</div>
+                <div style=${{ marginTop: 5, font: `400 13px/1 ${BODY}`, color: muted, whiteSpace: "nowrap" }}>€${fmt(c.a / 1e6, c.a < 1e6 ? 2 : 1)}m</div>
+              </div>
+            </div>`;
+          })}
+          ${ys.map((y, k) => html`<div key=${"y" + k} style=${{ position: "absolute", left: gx + k * (BW + BG) - 6, width: BW + 12, top: base + 10, textAlign: "center", font: `500 14px/1 ${BODY}`, color: k === ys.length - 1 ? "#fff" : muted, opacity: q }}>${y}</div>`)}
+          <div style=${{ position: "absolute", left: x, width: slot, top: base + 38, textAlign: "center", opacity: q }}>
+            <div style=${{ font: `600 ${r.team ? 26 : 25}px/1.05 ${HEAD}` }}>${r.team ? r.name : first}</div>
+            <div style=${{ marginTop: 4, font: `400 15px/1.1 ${BODY}`, color: muted, height: 17 }}>${r.team ? (s.teamSub || "") : rest.join(" ")}</div>
+            <div style=${{ marginTop: 10 }}>
+              <${Badge} text=${sm == null ? (r.sumText || "—") : (r.sumText ? `${sm}% · ${r.sumText}` : `${sm}%`)} color=${sm == null ? "#8FA3B8" : r.team ? C.teal : pctCol(sm)} delay=${d + 40} />
+            </div>
+          </div>
+        </div>`;
+      })}
+      <div style=${{ position: "absolute", left: 0, width: W * lineP, top: p100, height: 0, borderTop: "2px dashed rgba(255,255,255,.75)" }} />
+      <div style=${{ position: "absolute", left: 18, top: p100 - 26, font: `600 15px/1 ${BODY}`, letterSpacing: ".12em", color: "rgba(255,255,255,.8)", opacity: lineP }}>TARGET 100%</div>
+      <div style=${{ position: "absolute", left: 0, width: W, top: base, height: 0, borderTop: "1px solid rgba(255,255,255,.3)" }} />
+    </div>
+    ${s.note && html`<${Fade} delay=${90} style=${{ position: "absolute", left: 120, right: 120, top: 966, font: `400 15px/1.3 ${BODY}`, color: "rgba(255,255,255,.5)" }}>${s.note}<//>`}
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+
+// ---------- kisi bazli pipeline: s.kpis [{value,label}], s.quarters [{label,value}], s.rows [{name, tag, pipe, qty, best, w}] ----------
+function CPipeline({ s, meta, index, total }) {
+  const rows = s.rows || [], qs = s.quarters || [];
+  const mx = Math.max(...rows.map((r) => r.pipe)), qmx = Math.max(...qs.map((q) => q.value));
+  const top = 266, RH = 74, cols = "280px 1fr 140px 120px 140px 100px";
+  const m1 = (v) => `€${fmt(v / 1e6, v < 1e6 ? 2 : 1)}m`;
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}><${Head} s=${s} size=${58} max=${1680} /></div>
+    <div style=${{ position: "absolute", left: 120, top, width: 470, display: "flex", flexDirection: "column", gap: 14 }}>
+      ${(s.kpis || []).map((k, i) => html`<${Pop} key=${i} delay=${14 + i * 8} style=${{ ...glass, padding: "14px 24px", borderLeft: `5px solid ${i === 2 ? C.green : i ? C.teal : "rgba(255,255,255,.4)"}` }}>
+        <div style=${{ font: `600 46px/1 ${HEAD}`, letterSpacing: "-0.03em", ...(i === 2 ? gradText(`linear-gradient(120deg, ${C.green}, ${C.teal})`) : {}) }}>${k.value}</div>
+        <div style=${{ marginTop: 8, font: `400 19px/1.35 ${BODY}`, color: muted }}>${k.label}</div>
+      <//>`)}
+      ${qs.length > 0 && html`<${Pop} delay=${44} style=${{ ...glass, padding: "14px 24px 14px" }}>
+        <${Label} style=${{ fontSize: 16 }}>${s.quartersLabel || "Weighted, by quarter"}<//>
+        <div style=${{ marginTop: 12, display: "flex", alignItems: "flex-end", gap: 16, height: 104 }}>
+          ${qs.map((q, i) => {
+            const h = (q.value / qmx) * 70 * useT(50 + i * 6, 30), low = q.value / qmx < 0.4;
+            return html`<div key=${i} style=${{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", height: "100%" }}>
+              <div style=${{ font: `600 19px/1 ${HEAD}`, color: low ? C.amber : "#fff", marginBottom: 6 }}>€${fmt(q.value, 1)}m</div>
+              <div style=${{ width: "100%", height: h, borderRadius: "8px 8px 3px 3px", background: low ? C.amber : `linear-gradient(180deg, ${C.green}, ${C.teal})` }} />
+            </div>`;
+          })}
+        </div>
+        <div style=${{ marginTop: 8, display: "flex", gap: 16 }}>${qs.map((q, i) => html`<div key=${i} style=${{ flex: 1, textAlign: "center", font: `500 16px/1 ${BODY}`, color: muted }}>${q.label}</div>`)}</div>
+        ${s.quartersNote && html`<div style=${{ marginTop: 12, font: `400 17px/1.35 ${BODY}`, color: C.amber }}>${s.quartersNote}</div>`}
+      <//>`}
+    </div>
+    <div style=${{ position: "absolute", left: 650, right: 120, top }}>
+      <div style=${{ display: "grid", gridTemplateColumns: cols, columnGap: 22, height: 44, alignItems: "center" }}>
+        <${Label} style=${{ fontSize: 16 }}>Seller<//>
+        <div style=${{ display: "flex", gap: 22, font: `400 16px/1 ${BODY}`, color: muted }}>
+          <span><i style=${{ display: "inline-block", width: 14, height: 10, borderRadius: 3, background: "rgba(255,255,255,.22)", marginRight: 8 }} />Pipeline</span>
+          <span><i style=${{ display: "inline-block", width: 14, height: 10, borderRadius: 3, background: C.green, marginRight: 8 }} />Weighted</span>
+        </div>
+        ${["Pipeline", "Best case", "Weighted", "Share"].map((h, i) => html`<${Label} key=${i} style=${{ fontSize: 16, letterSpacing: ".1em", textAlign: "right" }}>${h}<//>`)}
+      </div>
+      ${rows.map((r, i) => {
+        const d = 26 + i * 7, q = useT(d, 40), sh = Math.round((r.w / r.pipe) * 100), shc = sh >= 50 ? C.green : sh >= 35 ? C.amber : "rgba(255,255,255,.7)";
+        return html`<div key=${i} style=${{ display: "grid", gridTemplateColumns: cols, columnGap: 22, alignItems: "center", height: RH, borderTop: "1px solid rgba(255,255,255,.12)", opacity: useT(d, 14) }}>
+          <div>
+            <div style=${{ font: `600 25px/1.1 ${HEAD}` }}>${r.name}</div>
+            ${r.tag && html`<div style=${{ marginTop: 5, font: `500 15px/1 ${BODY}`, color: C.amber }}>${r.tag}</div>`}
+          </div>
+          <div style=${{ position: "relative", height: 26 }}>
+            <div style=${{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(r.pipe / mx) * 100 * q}%`, borderRadius: 7, background: "rgba(255,255,255,.16)", border: "1px solid rgba(255,255,255,.18)", boxSizing: "border-box" }} />
+            <div style=${{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(r.w / mx) * 100 * q}%`, borderRadius: 7, background: `linear-gradient(90deg, ${C.teal}, ${C.green})`, boxShadow: `0 0 14px ${C.green}66` }} />
+          </div>
+          <div style=${{ textAlign: "right" }}>
+            <div style=${{ font: `600 24px/1 ${HEAD}` }}>${m1(r.pipe)}</div>
+            <div style=${{ marginTop: 5, font: `400 15px/1 ${BODY}`, color: muted }}>${r.qty} projects</div>
+          </div>
+          <div style=${{ textAlign: "right", font: `500 22px/1 ${HEAD}`, color: "rgba(255,255,255,.8)" }}>${m1(r.best)}</div>
+          <div style=${{ textAlign: "right", font: `600 26px/1 ${HEAD}`, color: C.green }}>${m1(r.w)}</div>
+          <div style=${{ textAlign: "right", font: `600 24px/1 ${HEAD}`, color: shc }}>${sh}%</div>
+        </div>`;
+      })}
+      ${s.total && html`<div style=${{ display: "grid", gridTemplateColumns: cols, columnGap: 22, alignItems: "center", height: RH + 4, borderTop: `2px solid ${C.green}`, opacity: useT(80, 14) }}>
+        <div style=${{ font: `600 28px/1.1 ${HEAD}` }}>${s.total.name}</div>
+        <div style=${{ font: `400 18px/1.3 ${BODY}`, color: muted }}>${s.total.text || ""}</div>
+        <div style=${{ textAlign: "right" }}>
+          <div style=${{ font: `600 27px/1 ${HEAD}` }}>${m1(s.total.pipe)}</div>
+          <div style=${{ marginTop: 5, font: `400 15px/1 ${BODY}`, color: muted }}>${s.total.qty} projects</div>
+        </div>
+        <div style=${{ textAlign: "right", font: `500 24px/1 ${HEAD}`, color: "rgba(255,255,255,.8)" }}>${m1(s.total.best)}</div>
+        <div style=${{ textAlign: "right", font: `600 30px/1 ${HEAD}`, color: C.green }}>${m1(s.total.w)}</div>
+        <div style=${{ textAlign: "right", font: `600 26px/1 ${HEAD}`, color: C.amber }}>${Math.round((s.total.w / s.total.pipe) * 100)}%</div>
+      </div>`}
+    </div>
+    ${s.note && html`<${Fade} delay=${90} style=${{ position: "absolute", left: 650, right: 120, top: 942, font: `400 16px/1.35 ${BODY}`, color: "rgba(255,255,255,.55)" }}>${s.note}<//>`}
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+
 registerSlideTypes({
   "c-cover": CCover, "c-map": CMap, "c-skyline": CSkyline, "c-section": CSection, "c-flow": CFlow,
   "c-tr-map": CTrMap, "c-race": CRace, "c-strip": CStrip, "c-funnel": CFunnel, "c-gauges": CGauges,
   "c-orbit": COrbit, "c-summary": CSummary, "c-real": CReal, "c-duo": CDuo, "c-rally": CRally, "c-ranked": CRanked, "c-partner-map": CPartnerMap, "c-finale": CFinale, "c-plays": CPlays, "c-road": CRoad, "c-country": CCountry, "c-stairs": CStairs,
-  "c-bubbles": CBubbles, "c-heat": CHeat, "c-priorities": CPriorities, "c-cards": CCards, "c-gap": CGap, "c-region": CRegion, "c-org": COrg, "c-roadmap": CRoadmap, "c-team": CTeam, "c-roles": CRoles,
+  "c-bubbles": CBubbles, "c-heat": CHeat, "c-priorities": CPriorities, "c-cards": CCards, "c-gap": CGap, "c-region": CRegion, "c-org": COrg, "c-roadmap": CRoadmap, "c-team": CTeam, "c-roles": CRoles, "c-scorecard": CScorecard, "c-pipeline": CPipeline,
 });
