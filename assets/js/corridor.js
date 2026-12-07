@@ -2155,8 +2155,11 @@ function CRoadmap({ s, meta, index, total }) {
 // ---------- kisi bazli karne: s.years, s.rows [{name, sub, cells:[{t,a,tag}|{text}], noSum}], s.total ----------
 const pctCol = (p) => (p >= 100 ? C.green : p >= 60 ? C.amber : RED);
 function CScorecard({ s, meta, index, total }) {
-  const ys = s.years || [], rows = [...(s.rows || []), ...(s.total ? [{ ...s.total, team: true, split: true }] : [])];
-  const L = 120, W = 1680, base = 812, PX = 2.3, BW = 50, BG = 8, n = rows.length, slot = W / n;
+  const ys = s.years || [];
+  const rows = [...(s.rows || []), ...(s.total ? [{ ...s.total, team: true, split: true }] : []), ...(s.after || []).map((r, i) => ({ ...r, minor: true, split: i === 0 }))];
+  const L = 120, W = 1680, base = 812, PX = 2.3;
+  const wt = (r) => (r.minor ? 0.72 : 1), tw = rows.reduce((x, r) => x + wt(r), 0), unit = W / tw;
+  const xs = rows.reduce((a, r, i) => (a.push(i ? a[i - 1] + wt(rows[i - 1]) * unit : 0), a), []);
   const sum = (r) => {
     const cs = r.cells.filter((c) => c && !c.text && !c.tag);
     const t = cs.reduce((x, c) => x + c.t, 0), a = cs.reduce((x, c) => x + c.a, 0);
@@ -2167,33 +2170,38 @@ function CScorecard({ s, meta, index, total }) {
     <div style=${pad}><${Head} s=${s} size=${58} max=${1680} /></div>
     <div style=${{ position: "absolute", left: L, top: 0, width: W, height: 1080 }}>
       ${rows.map((r, i) => {
-        const sm = r.noSum ? null : sum(r), col = r.team ? C.teal : sm == null ? "rgba(255,255,255,.4)" : pctCol(sm), x = i * slot;
+        const mn = !!r.minor, slot = wt(r) * unit, x = xs[i];
+        const BW = mn ? 34 : 50, BG = mn ? 6 : 8;
+        const sm = r.noSum ? null : sum(r), col = r.team ? C.teal : sm == null ? "#8FA3B8" : pctCol(sm);
         const d = 16 + i * 8, q = useT(d, 16);
         const gw = ys.length * BW + (ys.length - 1) * BG, gx = x + (slot - gw) / 2;
         const [first, ...rest] = r.name.split(" ");
-        return html`<div key=${i}>
+        const bTop = mn ? 410 : 300, inset = mn ? 18 : 10;
+        return html`<div key=${i} style=${{ opacity: mn ? 0.8 : 1 }}>
           ${r.split && html`<div style=${{ position: "absolute", left: x - 1, top: 300, height: 660, width: 0, borderLeft: "2px dashed rgba(255,255,255,.18)", opacity: q }} />`}
-          <div style=${{ position: "absolute", left: x + 10, width: slot - 20, top: 300, height: 660, borderRadius: 22, opacity: q,
-            background: `linear-gradient(180deg, ${col}08, ${col}${r.team ? "24" : "1c"})`, border: `1.5px solid ${col}${r.team ? "88" : "55"}` }} />
+          <div style=${{ position: "absolute", left: x + inset, width: slot - 2 * inset, top: bTop, height: 960 - bTop - (mn ? 20 : 0), borderRadius: mn ? 16 : 22, opacity: q,
+            background: `linear-gradient(180deg, ${col}06, ${col}${r.team ? "24" : mn ? "10" : "1c"})`, border: `${mn ? 1 : 1.5}px solid ${col}${r.team ? "88" : mn ? "33" : "55"}` }} />
           ${r.cells.map((c, k) => {
             const bx = gx + k * (BW + BG), bq = useT(d + 10 + k * 6, 36);
-            if (!c || c.text) return html`<div key=${k} style=${{ position: "absolute", left: bx - 10, width: BW + 20, top: base - 34, textAlign: "center", font: `500 14px/1.1 ${BODY}`, color: "rgba(255,255,255,.45)", opacity: bq }}>${c ? c.text : "—"}</div>`;
+            if (!c || c.text) return html`<div key=${k} style=${{ position: "absolute", left: bx - 12, width: BW + 24, top: base - 30, textAlign: "center", font: `500 ${mn ? 12 : 14}px/1.1 ${BODY}`, color: "rgba(255,255,255,.45)", opacity: bq }}>${c ? c.text : "—"}</div>`;
             const p = Math.round((c.a / c.t) * 100), bc = c.tag ? "rgba(255,255,255,.32)" : pctCol(p), h = Math.min(p, 200) * PX * bq;
             return html`<div key=${k}>
-              <div style=${{ position: "absolute", left: bx, width: BW, top: base - h, height: h, borderRadius: "10px 10px 3px 3px",
-                background: c.tag ? bc : `linear-gradient(180deg, ${bc}, ${bc}99)`, boxShadow: c.tag ? "none" : `0 0 18px ${bc}55` }} />
-              <div style=${{ position: "absolute", left: bx - 16, width: BW + 32, top: base - h - 50, textAlign: "center", opacity: bq }}>
-                <div style=${{ font: `600 ${c.tag ? 15 : 21}px/1 ${HEAD}`, color: c.tag ? "rgba(255,255,255,.6)" : bc, whiteSpace: "nowrap" }}>${c.tag || p + "%"}</div>
-                <div style=${{ marginTop: 5, font: `400 13px/1 ${BODY}`, color: muted, whiteSpace: "nowrap" }}>€${fmt(c.a / 1e6, c.a < 1e6 ? 2 : 1)}m</div>
+              <div style=${{ position: "absolute", left: bx, width: BW, top: base - h, height: h, borderRadius: mn ? "7px 7px 2px 2px" : "10px 10px 3px 3px",
+                background: c.tag ? bc : `linear-gradient(180deg, ${bc}, ${bc}99)`, boxShadow: c.tag || mn ? "none" : `0 0 18px ${bc}55` }} />
+              <div style=${{ position: "absolute", left: bx - 18, width: BW + 36, top: base - h - (mn ? 40 : 50), textAlign: "center", opacity: bq }}>
+                <div style=${{ font: `600 ${c.tag ? (mn ? 13 : 15) : mn ? 16 : 21}px/1 ${HEAD}`, color: c.tag ? "rgba(255,255,255,.6)" : bc, whiteSpace: "nowrap" }}>${c.tag || p + "%"}</div>
+                <div style=${{ marginTop: 4, font: `400 ${mn ? 11 : 13}px/1 ${BODY}`, color: muted, whiteSpace: "nowrap" }}>€${fmt(c.a / 1e6, c.a < 1e6 ? 2 : 1)}m</div>
               </div>
             </div>`;
           })}
-          ${ys.map((y, k) => html`<div key=${"y" + k} style=${{ position: "absolute", left: gx + k * (BW + BG) - 6, width: BW + 12, top: base + 10, textAlign: "center", font: `500 14px/1 ${BODY}`, color: k === ys.length - 1 ? "#fff" : muted, opacity: q }}>${y}</div>`)}
-          <div style=${{ position: "absolute", left: x, width: slot, top: base + 38, textAlign: "center", opacity: q }}>
-            <div style=${{ font: `600 ${r.team ? 26 : 25}px/1.05 ${HEAD}` }}>${r.team ? r.name : first}</div>
-            <div style=${{ marginTop: 4, font: `400 15px/1.1 ${BODY}`, color: muted, height: 17 }}>${r.team ? (s.teamSub || "") : rest.join(" ")}</div>
-            <div style=${{ marginTop: 10 }}>
-              <${Badge} text=${sm == null ? (r.sumText || "—") : (r.sumText ? `${sm}% · ${r.sumText}` : `${sm}%`)} color=${sm == null ? "#8FA3B8" : r.team ? C.teal : pctCol(sm)} delay=${d + 40} />
+          ${ys.map((y, k) => html`<div key=${"y" + k} style=${{ position: "absolute", left: gx + k * (BW + BG) - 8, width: BW + 16, top: base + 10, textAlign: "center", font: `500 ${mn ? 12 : 14}px/1 ${BODY}`, color: k === ys.length - 1 ? "#fff" : muted, opacity: q }}>${y}</div>`)}
+          <div style=${{ position: "absolute", left: x, width: slot, top: base + (mn ? 34 : 38), textAlign: "center", opacity: q }}>
+            <div style=${{ font: `600 ${mn ? 19 : 25}px/1.05 ${HEAD}` }}>${r.team ? r.name : first}</div>
+            <div style=${{ marginTop: 4, font: `400 ${mn ? 13 : 15}px/1.1 ${BODY}`, color: muted, height: 17 }}>${r.team ? (s.teamSub || "") : rest.join(" ")}</div>
+            <div style=${{ marginTop: mn ? 8 : 10 }}>
+              ${mn
+                ? html`<span style=${{ display: "inline-block", padding: "4px 10px", borderRadius: 999, font: `600 14px/1.2 ${HEAD}`, color: sm == null ? "#8FA3B8" : col, background: `${sm == null ? "#8FA3B8" : col}14`, border: `1px solid ${sm == null ? "#8FA3B8" : col}44`, whiteSpace: "nowrap", opacity: useT(d + 40, 14) }}>${sm == null ? (r.sumText || "—") : (r.sumText ? `${sm}% · ${r.sumText}` : `${sm}%`)}</span>`
+                : html`<${Badge} text=${sm == null ? (r.sumText || "—") : (r.sumText ? `${sm}% · ${r.sumText}` : `${sm}%`)} color=${sm == null ? "#8FA3B8" : r.team ? C.teal : pctCol(sm)} delay=${d + 40} />`}
             </div>
           </div>
         </div>`;

@@ -4,7 +4,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { Player } from "@remotion/player";
 import { SlideComposition, FPS, WIDTH, HEIGHT, DURATION } from "./slides.js";
-import "./corridor.js?v=20261207c"; // "c-..." slayt tiplerini ekler; ?v= tarayici onbellegini asar, corridor.js degisince artirin
+import "./corridor.js?v=20261207e"; // "c-..." slayt tiplerini ekler; ?v= tarayici onbellegini asar, corridor.js degisince artirin
 import "./night.js?v=20261104b"; // "n-..." sinematik slayt tipleri; night.js degisince ?v= artirin
 import "./executive.js?v=20261125c"; // "e-..." slayt tipleri (executive stili); executive.js degisince ?v= artirin
 import "./cluster.js?v=20261206g"; // "c-onepage, c-bridge, c-actions, c-needs, c-commit" (PEM cluster plan formati); cluster.js degisince ?v= artirin
