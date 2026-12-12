@@ -2078,7 +2078,11 @@ function CTeam({ s, meta, index, total }) {
           <div style=${{ marginTop: 10, font: `600 26px/1.05 ${HEAD}`, ...(one ? { whiteSpace: "nowrap" } : {}) }}>${t.head}</div>
           <div style=${{ marginTop: 6, font: `400 ${t.roleSize || 15}px/1.2 ${BODY}`, color: muted }}>${t.role}</div>
         <//>
-        <div style=${{ position: "absolute", left: t.x, top: memTop, width: t.w, display: "grid", gridTemplateColumns: `repeat(${t.span}, 1fr)`, gap: s.dense && cp ? 3 : tight ? 5 : cp ? 7 : 10 }}>
+        ${t.side && html`<${Pop} delay=${64} y=${18} style=${{ position: "absolute", left: t.x + t.w - t.side.w, top: memTop, width: t.side.w, height: t.side.h, boxSizing: "border-box", borderRadius: 12, border: `1.5px dashed ${c}`, background: `${c}0f`, padding: "18px 20px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+          <div style=${{ font: `600 13px/1.2 ${HEAD}`, letterSpacing: ".14em", textTransform: "uppercase", color: c }}>${t.side.title}</div>
+          ${t.side.items.map((p, pi) => html`<div key=${pi} style=${{ display: "flex", gap: 10, font: `500 20px/1.2 ${BODY}`, color: "rgba(255,255,255,.92)", whiteSpace: "nowrap" }}><span style=${{ color: c }}>★</span><span>${p}</span></div>`)}
+        <//>`}
+        <div style=${{ position: "absolute", left: t.x, top: memTop, width: t.side ? t.w - t.side.w - 14 : t.w, display: "grid", gridTemplateColumns: `repeat(${t.span}, 1fr)`, gap: s.dense && cp ? 3 : tight ? 5 : cp ? 7 : 10 }}>
           ${(t.members || []).map((m, mi) => cp && s.cols3 ? html`<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${18} style=${{ ...glass, borderRadius: 10, borderLeft: `3px solid ${c}`, padding: "8px 14px", display: "grid", gridTemplateColumns: "1.15fr 0.9fr 1.1fr", alignItems: "center", columnGap: 10 }}>
             <span style=${{ font: `600 19px/1.15 ${HEAD}`, whiteSpace: "nowrap" }}>${m.name}</span>
             <span>${m.tag && html`<span style=${{ font: `600 12px/1 ${BODY}`, color: "#0b1622", background: c, borderRadius: 6, padding: "3px 7px", whiteSpace: "nowrap" }}>${m.tag}</span>`}</span>
@@ -2091,7 +2095,7 @@ function CTeam({ s, meta, index, total }) {
             ${m.city && html`<span style=${{ font: `400 13px/1 ${BODY}`, color: muted, whiteSpace: "nowrap" }}>${m.city}</span>`}
             <span style=${{ marginLeft: "auto", font: `600 ${s.dense ? 16 : 19}px/1.15 ${HEAD}`, color: c, whiteSpace: "nowrap" }}>${m.value}</span>
           <//>` : html`${dv(m, mi, c)}<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${24} style=${{ ...glass, borderRadius: 12,
-            ...(m.dotted ? { border: `1.5px dashed ${c}` } : { borderLeft: `3px solid ${c}` }), padding: "10px 12px", ...(m.spacer ? { visibility: "hidden" } : {}) }}>
+            ...(m.dotted ? { border: `1.5px dashed ${c}` } : { borderLeft: `3px solid ${c}` }), padding: "10px 12px", ...(m.wide ? { gridColumn: "1 / -1" } : {}), ...(m.spacer ? { visibility: "hidden" } : {}) }}>
             <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: s.oneRow ? "nowrap" : "wrap", columnGap: s.oneRow ? 6 : 8, rowGap: 2 }}>
               <span style=${{ font: `600 ${s.nameSize || 20}px/1.15 ${HEAD}`, ...(s.oneRow ? { whiteSpace: "nowrap", letterSpacing: "-0.015em" } : {}) }}>${m.name}</span>
               ${m.tag && html`<span style=${{ font: `600 14px/1 ${BODY}`, color: "#0b1622", background: c, borderRadius: 6, padding: "4px 8px", whiteSpace: "nowrap" }}>${m.tag}</span>`}
