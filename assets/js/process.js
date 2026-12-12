@@ -421,6 +421,10 @@ function PViews(props) {
   const [ct, cf, cl] = s.cards.map((c) => c.color);
   const step = s.forecast.map((v, q) => `${q ? "L" : "M"}${X(q * 13)} ${Y(v)} L${X(q * 13 + 13)} ${Y(v)}`).join(" ");
   const lv = s.lv.map((v, i) => `${i ? "L" : "M"}${X((i * 52) / (s.lv.length - 1)).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
+  // sag uctaki etiketler: yukaridan asagi sirala, en az 34 px ara birak
+  const ends = [[s.target, ct, s.cards[0].name], [s.forecast[3], cf, s.cards[1].name], [s.lv[s.lv.length - 1], cl, s.cards[2].tag]].map(([v, c, n]) => ({ y: Y(v), c, n })).sort((a, b) => a.y - b.y);
+  if (ends[1].y - ends[0].y < 34) { const m = (ends[0].y + ends[1].y) / 2; ends[0].y = m - 17; ends[1].y = m + 17; }
+  if (ends[2].y - ends[1].y < 34) ends[2].y = ends[1].y + 34;
   const tag = (y, c, n) => html`<text x=${W - R + 18} y=${y + 8} fill=${c} style=${{ font: `600 25px ${HEAD}` }}>${n}</text>`;
   return html`<${Sheet} ...${props} foot=${html`<${Pop} delay=${70} style=${{ display: "flex", gap: 24, alignItems: "baseline", borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 20, font: `400 25px/1.4 ${BODY}`, color: C.white }}>
       <span style=${{ font: `600 28px/1.2 ${HEAD}`, color: C.amber, whiteSpace: "nowrap" }}>${s.aim.label}</span><span><${Rich} text=${s.aim.text} /></span><//>`}>
@@ -444,7 +448,7 @@ function PViews(props) {
             <path d=${step} stroke=${cf} strokeWidth="5" />
             <path d=${lv} stroke=${cl} strokeWidth="3.5" style=${{ filter: `drop-shadow(0 0 7px ${cl})` }} />
           </g>
-          <g opacity=${Math.max(0, (p - 0.85) / 0.15)}>${tag(Y(s.target), ct, s.cards[0].name)}${tag(Y(s.forecast[3]) - 12, cf, s.cards[1].name)}${tag(Math.max(Y(s.lv[s.lv.length - 1]), Y(s.forecast[3]) + 26), cl, s.cards[2].tag)}</g>
+          <g opacity=${Math.max(0, (p - 0.85) / 0.15)}>${ends.map((e) => tag(e.y, e.c, e.n))}</g>
         </svg>
       <//>
     </div>
