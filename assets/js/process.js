@@ -324,8 +324,10 @@ function PWeek({ s, meta, index, total }) {
           <${WeekLane} l=${l} from=${from} delay=${d} />
         <//>`; })}
       </div>
-      ${s.foot && html`<${Pop} delay=${88} style=${{ display: "flex", gap: 24, alignItems: "center", borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 18, font: `400 23px/1.4 ${BODY}`, color: "rgba(255,255,255,.82)" }}>
-        <span style=${{ display: "flex", gap: 14, alignItems: "center", font: `600 25px/1.2 ${HEAD}`, color: C.amber, whiteSpace: "nowrap" }}><span style=${{ width: 44, height: 44, borderRadius: "50%", display: "grid", placeItems: "center", background: C.amber, color: "#04060C", font: `600 24px/1 ${HEAD}` }}>${n}</span>${s.foot.label}</span><span><${Rich} text=${s.foot.text} /></span>
+      ${s.foots && html`<${Pop} delay=${88} style=${{ display: "flex", gap: 60, borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 18 }}>
+        ${s.foots.map((x, i) => html`<div key=${i} style=${{ display: "flex", gap: 14, alignItems: "center", font: `400 22px/1.35 ${BODY}`, color: "rgba(255,255,255,.82)" }}>
+          <span style=${{ width: 44, height: 44, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", background: C.amber, color: "#04060C", font: `600 24px/1 ${HEAD}` }}>${n + i}</span>
+          <span style=${{ font: `600 24px/1.2 ${HEAD}`, color: C.amber, whiteSpace: "nowrap" }}>${x.label}</span><span><${Rich} text=${x.text} /></span></div>`)}
       <//>`}
     </div>
     <${Footer} index=${index} total=${total} title=${meta.title} />
@@ -346,14 +348,13 @@ function LaneLink({ a, b, text, delay }) {
 
 // ---------- p-duty (sorumluluk) ve p-attend (katilim): her surecte ayni iki tablo, corridor stili ----------
 // p-duty: cols: [rol], rows: [{ n, text, color, marks: ["does"|"supports"|"decides"|"informed"|""] }]
-// p-attend: meetings: [{ day, name, color }], rows: [{ who, at: [[durum, tip]], brings, leaves }], tip: lead | must | join | no
+// p-attend: meetings: [{ day, name, color }], rows: [{ who, at: [1|0], job }], banner: { title, text }
 const MARKS = {
   does: { label: "Does it", bg: C.green, fg: "#04060C", bd: C.green },
   decides: { label: "Decides", bg: C.amber, fg: "#04060C", bd: C.amber },
   supports: { label: "Supports", bg: "rgba(30,203,208,.12)", fg: "#7FE9EC", bd: "#1ECBD0" },
   informed: { label: "Is informed", bg: "transparent", fg: "rgba(255,255,255,.7)", bd: "rgba(255,255,255,.32)" },
 };
-const STATES = { lead: MARKS.does, must: MARKS.decides, join: MARKS.supports, no: { bg: "transparent", fg: "rgba(255,255,255,.5)", bd: "transparent" } };
 const ROW = { background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.12)", borderRadius: 14, alignItems: "center" };
 function Pill({ m, text }) {
   return html`<span style=${{ display: "inline-block", background: m.bg, color: m.fg, border: `1.5px solid ${m.bd}`, borderRadius: 999, padding: "8px 18px", font: `600 20px/1.1 ${BODY}`, whiteSpace: "nowrap" }}>${text || m.label}</span>`;
@@ -377,34 +378,100 @@ function PDuty(props) {
     <//>`}>
     <div style=${{ display: "grid", gap: 8 }}>
       <${Fade} delay=${12} style=${{ ...cols, padding: "0 20px 6px", alignItems: "end" }}>
-        <span style=${{ font: `600 22px/1.2 ${HEAD}`, color: "rgba(255,255,255,.6)" }}>Step</span>
+        <span style=${{ font: `600 22px/1.2 ${HEAD}`, color: "rgba(255,255,255,.6)" }}>${s.head || "What"}</span>
         ${s.cols.map((c, i) => html`<span key=${i} style=${{ textAlign: "center", font: `600 22px/1.15 ${HEAD}`, color: C.white }}>${c}</span>`)}
       <//>
       ${s.rows.map((r, i) => html`<${Pop} key=${i} delay=${16 + i * 4} style=${{ ...ROW, ...cols, padding: "8px 20px", minHeight: 58 }}>
         <div style=${{ display: "flex", gap: 16, alignItems: "center", font: `400 23px/1.25 ${BODY}`, color: C.white }}>
-          <span style=${{ width: 38, height: 38, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", background: r.color, color: "#04060C", font: `600 21px/1 ${HEAD}` }}>${i + 1}</span>${r.text}</div>
-        ${s.cols.map((c, j) => html`<div key=${j} style=${{ textAlign: "center" }}>${r.marks[j] ? html`<${Pill} m=${MARKS[r.marks[j]]} />` : html`<span style=${{ color: "rgba(255,255,255,.25)" }}>–</span>`}</div>`)}
+          <span style=${{ width: 96, flexShrink: 0, font: `600 22px/1 ${HEAD}`, color: r.color }}>${r.when}</span>${r.text}</div>
+        ${s.cols.map((c, j) => html`<div key=${j} style=${{ textAlign: "center" }}>${r.marks[j] ? html`<${Pill} m=${MARKS[[].concat(r.marks[j])[0]]} text=${[].concat(r.marks[j])[1]} />` : html`<span style=${{ color: "rgba(255,255,255,.25)" }}>–</span>`}</div>`)}
       <//>`)}
     </div>
   <//>`;
 }
 function PAttend(props) {
-  const { s } = props, cols = { display: "grid", gridTemplateColumns: "330px 230px 230px minmax(0,1fr) minmax(0,1fr)", columnGap: 24 };
-  const h = { font: `600 22px/1.2 ${HEAD}`, color: "rgba(255,255,255,.6)" }, td = { font: `400 22px/1.32 ${BODY}`, color: "rgba(255,255,255,.86)" };
-  return html`<${Sheet} ...${props}>
-    <div style=${{ display: "grid", gap: 10 }}>
-      <${Fade} delay=${12} style=${{ ...cols, padding: "0 24px 8px", alignItems: "end" }}>
-        <span style=${h}>Who</span>
-        ${s.meetings.map((m, i) => html`<div key=${i} style=${{ font: `600 32px/1 ${HEAD}`, color: m.color }}>${m.day}<div style=${{ marginTop: 8, font: `400 20px/1.2 ${BODY}`, color: "rgba(255,255,255,.75)" }}>${m.name}</div></div>`)}
-        <span style=${h}>Comes with</span><span style=${h}>Leaves with</span>
+  const { s } = props, cols = { display: "grid", gridTemplateColumns: `400px repeat(${s.meetings.length}, 150px) minmax(0,1fr)`, columnGap: 14 };
+  const groups = []; s.meetings.forEach((m) => { const g = groups[groups.length - 1]; if (g && g.day === m.day) g.n++; else groups.push({ ...m, n: 1 }); });
+  return html`<${Sheet} ...${props} foot=${s.note && html`<${Fade} delay=${66} style=${{ font: `400 22px/1.4 ${BODY}`, color: "rgba(255,255,255,.85)", borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 14 }}><${Rich} text=${s.note} /><//>`}>
+    ${s.banner && html`<${Pop} delay=${14} style=${{ display: "flex", gap: 34, alignItems: "center", background: "linear-gradient(90deg, rgba(30,203,208,.22), rgba(30,203,208,.05))", border: "1.5px solid #1ECBD0", borderRadius: 18, padding: "16px 28px" }}>
+      <span style=${{ font: `600 33px/1.1 ${HEAD}`, letterSpacing: "-0.03em", color: C.white, whiteSpace: "nowrap" }}>${s.banner.title}</span>
+      <span style=${{ font: `400 24px/1.4 ${BODY}`, color: "rgba(255,255,255,.88)" }}><${Rich} text=${s.banner.text} /></span>
+    <//>`}
+    <div style=${{ display: "grid", gap: 7 }}>
+      <${Fade} delay=${20} style=${{ ...cols, padding: "0 24px 4px" }}>
+        <span />${groups.map((g, i) => html`<div key=${i} style=${{ gridColumn: `span ${g.n}`, textAlign: "center", borderBottom: `3px solid ${g.color}`, paddingBottom: 8, font: `600 26px/1.1 ${HEAD}`, color: g.color }}>${g.day}</div>`)}<span />
+        <span />${s.meetings.map((m, i) => html`<span key=${i} style=${{ textAlign: "center", paddingTop: 8, font: `600 21px/1.15 ${HEAD}`, color: C.white }}>${m.name}</span>`)}
+        <span style=${{ paddingTop: 8, font: `600 21px/1.15 ${HEAD}`, color: "rgba(255,255,255,.6)" }}>${s.last}</span>
       <//>
-      ${s.rows.map((r, i) => html`<${Pop} key=${i} delay=${16 + i * 6} style=${{ ...ROW, ...cols, padding: "14px 24px", minHeight: 92 }}>
-        <span style=${{ font: `600 25px/1.2 ${HEAD}`, color: C.white }}>${r.who}</span>
-        ${r.at.map(([txt, k], j) => html`<div key=${j} style=${k === "no" ? { font: `400 20px/1.2 ${BODY}`, color: STATES.no.fg } : {}}>${k === "no" ? txt : html`<${Pill} m=${STATES[k]} text=${txt} />`}</div>`)}
-        <div style=${td}>${r.brings}</div><div style=${td}>${r.leaves}</div>
+      ${s.rows.map((r, i) => html`<${Pop} key=${i} delay=${24 + i * 5} style=${{ ...ROW, ...cols, padding: "4px 24px", minHeight: 54 }}>
+        <span style=${{ font: `600 23px/1.18 ${HEAD}`, color: C.white }}>${r.who}</span>
+        ${s.meetings.map((m, j) => html`<div key=${j} style=${{ display: "grid", placeItems: "center" }}>${r.at[j]
+          ? html`<svg width="32" height="32" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill=${m.color} /><path d="M10.5 18.5 L16 24 L26 13" fill="none" stroke="#04060C" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /></svg>`
+          : html`<span style=${{ color: "rgba(255,255,255,.25)", fontSize: 22 }}>–</span>`}</div>`)}
+        <span style=${{ font: `400 21px/1.3 ${BODY}`, color: "rgba(255,255,255,.86)" }}>${r.job}</span>
+      <//>`)}
+    </div>
+  <//>`;
+}
+// ---------- p-views: target / forecast / latest view, kartlar + ornek grafik ----------
+// cards: [{ name, when, text, color }] (sira: target, forecast, LV), forecast: 4 deger, target: deger, lv: haftalik degerler, aim: { label, text }
+function PViews(props) {
+  const { s } = props, p = useSpring(26, { damping: 200, mass: 4 }), W = 1050, H = 470, L = 20, R = 190, T = 40, B = 54;
+  const lo = s.range[0], hi = s.range[1], X = (w) => L + (w / 52) * (W - L - R), Y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
+  const [ct, cf, cl] = s.cards.map((c) => c.color);
+  const step = s.forecast.map((v, q) => `${q ? "L" : "M"}${X(q * 13)} ${Y(v)} L${X(q * 13 + 13)} ${Y(v)}`).join(" ");
+  const lv = s.lv.map((v, i) => `${i ? "L" : "M"}${X((i * 52) / (s.lv.length - 1)).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
+  const tag = (y, c, n) => html`<text x=${W - R + 18} y=${y + 8} fill=${c} style=${{ font: `600 25px ${HEAD}` }}>${n}</text>`;
+  return html`<${Sheet} ...${props} foot=${html`<${Pop} delay=${70} style=${{ display: "flex", gap: 24, alignItems: "baseline", borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 20, font: `400 25px/1.4 ${BODY}`, color: C.white }}>
+      <span style=${{ font: `600 28px/1.2 ${HEAD}`, color: C.amber, whiteSpace: "nowrap" }}>${s.aim.label}</span><span><${Rich} text=${s.aim.text} /></span><//>`}>
+    <${Fade} delay=${12} style=${{ font: `400 29px/1.42 ${BODY}`, color: "rgba(255,255,255,.88)", maxWidth: 1560 }}><${Rich} text=${s.lead} /><//>
+    <div style=${{ display: "flex", gap: 40, alignItems: "stretch" }}>
+      <div style=${{ width: 590, flexShrink: 0, display: "grid", gap: 14 }}>
+        ${s.cards.map((c, i) => html`<${Pop} key=${i} delay=${18 + i * 9} x=${-30} y=${0} style=${{ ...ROW, borderLeft: `6px solid ${c.color}`, padding: "18px 24px 20px" }}>
+          <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16 }}>
+            <span style=${{ font: `600 34px/1.1 ${HEAD}`, letterSpacing: "-0.03em", color: c.color }}>${c.name}</span>
+            <span style=${{ font: `600 21px/1.2 ${BODY}`, color: C.white, whiteSpace: "nowrap" }}>${c.when}</span></div>
+          <div style=${{ marginTop: 10, font: `400 23px/1.38 ${BODY}`, color: "rgba(255,255,255,.84)" }}><${Rich} text=${c.text} /></div>
+        <//>`)}
+      </div>
+      <${Fade} delay=${22} style=${{ flex: 1, minWidth: 0, ...ROW, display: "grid", placeItems: "center", position: "relative" }}>
+        <span style=${{ position: "absolute", left: 28, top: 18, font: `400 19px/1 ${BODY}`, color: "rgba(255,255,255,.6)" }}>${s.chartNote}</span>
+        <svg width="100%" viewBox=${`0 0 ${W} ${H}`} style=${{ overflow: "visible" }}>
+          ${["Jan", "Apr", "Jul", "Oct"].map((m, q) => html`<g key=${m}><line x1=${X(q * 13)} x2=${X(q * 13)} y1=${T + 16} y2=${H - B} stroke="rgba(255,255,255,.16)" strokeDasharray="3 7" /><text x=${X(q * 13) + 6} y=${H - 18} fill="rgba(255,255,255,.75)" style=${{ font: `400 21px ${BODY}` }}>${m}</text></g>`)}
+          <defs><clipPath id="viewsclip"><rect x="0" y="0" width=${X(52) * p + 2} height=${H} /></clipPath></defs>
+          <g clipPath="url(#viewsclip)" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <line x1=${X(0)} x2=${X(52)} y1=${Y(s.target)} y2=${Y(s.target)} stroke=${ct} strokeWidth="5" />
+            <path d=${step} stroke=${cf} strokeWidth="5" />
+            <path d=${lv} stroke=${cl} strokeWidth="3.5" style=${{ filter: `drop-shadow(0 0 7px ${cl})` }} />
+          </g>
+          <g opacity=${Math.max(0, (p - 0.85) / 0.15)}>${tag(Y(s.target), ct, s.cards[0].name)}${tag(Y(s.forecast[3]) - 12, cf, s.cards[1].name)}${tag(Math.max(Y(s.lv[s.lv.length - 1]), Y(s.forecast[3]) + 26), cl, s.cards[2].tag)}</g>
+        </svg>
+      <//>
+    </div>
+  <//>`;
+}
+
+// ---------- p-rooms: bir toplantida kimler var. rooms: [{ name, sub, color, groups: [{ fn, color, people: [metin] }], job }], banner, note ----------
+function PRooms(props) {
+  const { s } = props;
+  return html`<${Sheet} ...${props} foot=${s.note && html`<${Fade} delay=${66} style=${{ font: `400 23px/1.4 ${BODY}`, color: "rgba(255,255,255,.85)", borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 16 }}><${Rich} text=${s.note} /><//>`}>
+    ${s.banner && html`<${Pop} delay=${14} style=${{ display: "flex", gap: 34, alignItems: "center", background: `linear-gradient(90deg, ${s.banner.color}38, ${s.banner.color}0d)`, border: `1.5px solid ${s.banner.color}`, borderRadius: 18, padding: "18px 28px" }}>
+      <span style=${{ font: `600 33px/1.1 ${HEAD}`, letterSpacing: "-0.03em", color: C.white, whiteSpace: "nowrap" }}>${s.banner.title}</span>
+      <span style=${{ font: `400 24px/1.4 ${BODY}`, color: "rgba(255,255,255,.88)" }}><${Rich} text=${s.banner.text} /></span><//>`}
+    <div style=${{ display: "flex", gap: 24, alignItems: "stretch" }}>
+      ${s.rooms.map((r, i) => html`<${Pop} key=${i} delay=${20 + i * 9} style=${{ flex: "1 1 0", minWidth: 0, display: "grid" }}>
+        <div data-fit style=${{ background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.14)", borderTop: `5px solid ${r.color}`, borderRadius: 18, padding: "22px 26px 24px", display: "flex", flexDirection: "column", minHeight: s.big ? 420 : 0 }}>
+          <div style=${{ font: `600 42px/1.05 ${HEAD}`, letterSpacing: "-0.03em", color: r.color }}>${r.name}</div>
+          ${r.sub && html`<div style=${{ marginTop: 6, font: `400 21px/1.3 ${BODY}`, color: "rgba(255,255,255,.65)" }}>${r.sub}</div>`}
+          ${r.groups.map((g, j) => html`<div key=${j} style=${{ marginTop: 16, borderLeft: `4px solid ${g.color}`, paddingLeft: 16 }}>
+            ${g.fn && html`<div style=${{ font: `600 18px/1 ${BODY}`, color: g.color, marginBottom: 7 }}>${g.fn}</div>`}
+            ${g.people.map((x, k) => html`<div key=${k} style=${{ marginTop: k ? (s.big ? 14 : 5) : 0, font: `600 ${s.big ? 28 : 25}px/1.25 ${HEAD}`, color: C.white }}>${[].concat(x)[0]}${[].concat(x)[1] && html`<span style=${{ display: "block", font: `400 21px/1.3 ${BODY}`, color: "rgba(255,255,255,.65)" }}>${x[1]}</span>`}</div>`)}
+          </div>`)}
+          ${r.job && html`<div style=${{ marginTop: "auto", paddingTop: 22, font: `400 23px/1.38 ${BODY}`, color: "rgba(255,255,255,.82)" }}>${r.job}</div>`}
+        </div>
       <//>`)}
     </div>
   <//>`;
 }
 
-registerSlideTypes({ "p-flow": PFlow, "p-notes": PNotes, "p-table": PTable, "p-map": PMap, "p-cards": PCards, "p-raci": PRaci, "p-glossary": PGlossary, "p-week": PWeek, "p-duty": PDuty, "p-attend": PAttend });
+registerSlideTypes({ "p-flow": PFlow, "p-notes": PNotes, "p-table": PTable, "p-map": PMap, "p-cards": PCards, "p-raci": PRaci, "p-glossary": PGlossary, "p-week": PWeek, "p-duty": PDuty, "p-attend": PAttend, "p-views": PViews, "p-rooms": PRooms });
