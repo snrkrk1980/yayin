@@ -2157,7 +2157,8 @@ const pctCol = (p) => (p >= 100 ? C.green : p >= 60 ? C.amber : RED);
 function CScorecard({ s, meta, index, total }) {
   const ys = s.years || [];
   const rows = [...(s.rows || []), ...(s.total ? [{ ...s.total, team: true, split: true }] : []), ...(s.after || []).map((r, i) => ({ ...r, minor: true, split: i === 0 }))];
-  const L = 120, W = 1680, base = 812, PX = 2.3;
+  const side = s.side || [], sideW = s.sideW || 380;
+  const L = 120, W = side.length ? 1680 - sideW - 40 : 1680, base = 812, PX = 2.3;
   const wt = (r) => (r.minor ? 0.72 : 1), tw = rows.reduce((x, r) => x + wt(r), 0), unit = W / tw;
   const xs = rows.reduce((a, r, i) => (a.push(i ? a[i - 1] + wt(rows[i - 1]) * unit : 0), a), []);
   const sum = (r) => {
@@ -2183,6 +2184,9 @@ function CScorecard({ s, meta, index, total }) {
             background: `linear-gradient(180deg, ${col}06, ${col}${r.team ? "24" : mn ? "10" : "1c"})`, border: `${mn ? 1 : 1.5}px solid ${col}${r.team ? "88" : mn ? "33" : "55"}` }} />
           ${r.cells.map((c, k) => {
             const bx = gx + k * (BW + BG), bq = useT(d + 10 + k * 6, 36);
+            if (c && c.vert) return html`<div key=${k} style=${{ position: "absolute", left: bx, width: BW, top: base - 170, height: 170, boxSizing: "border-box", borderRadius: "10px 10px 3px 3px", border: "1.5px dashed rgba(255,255,255,.35)", borderBottom: "none", display: "flex", alignItems: "center", justifyContent: "center", opacity: bq }}>
+              <span style=${{ writingMode: "vertical-rl", transform: "rotate(180deg)", font: `600 16px/1 ${HEAD}`, letterSpacing: ".06em", color: "rgba(255,255,255,.75)", whiteSpace: "nowrap" }}>${c.text}</span>
+            </div>`;
             if (!c || c.text) return html`<div key=${k} style=${{ position: "absolute", left: bx - 12, width: BW + 24, top: base - 30, textAlign: "center", font: `500 ${mn ? 12 : 14}px/1.1 ${BODY}`, color: "rgba(255,255,255,.45)", opacity: bq }}>${c ? c.text : "—"}</div>`;
             const p = Math.round((c.a / c.t) * 100), bc = c.tag ? "rgba(255,255,255,.32)" : pctCol(p), h = Math.min(p, 200) * PX * bq;
             return html`<div key=${k}>
@@ -2210,6 +2214,13 @@ function CScorecard({ s, meta, index, total }) {
       <div style=${{ position: "absolute", left: 18, top: p100 - 26, font: `600 15px/1 ${BODY}`, letterSpacing: ".12em", color: "rgba(255,255,255,.8)", opacity: lineP }}>TARGET 100%</div>
       <div style=${{ position: "absolute", left: 0, width: W, top: base, height: 0, borderTop: "1px solid rgba(255,255,255,.3)" }} />
     </div>
+    ${side.length > 0 && html`<${Fade} delay=${70} style=${{ position: "absolute", left: L + W + 40, width: sideW, top: s.sideTop || 330, display: "flex", flexDirection: "column", gap: 18 }}>
+      ${s.sideLabel && html`<${Label} style=${{ fontSize: 15 }}>${s.sideLabel}<//>`}
+      ${side.map((n, i) => html`<div key=${i} style=${{ padding: "18px 22px", borderRadius: 16, background: "rgba(255,255,255,.05)", borderLeft: "4px solid #8FA3B8" }}>
+        <div style=${{ font: `600 24px/1.1 ${HEAD}` }}>${n.name}</div>
+        <div style=${{ marginTop: 8, font: `400 18px/1.4 ${BODY}`, color: "rgba(255,255,255,.72)" }}>${n.text}</div>
+      </div>`)}
+    <//>`}
     ${s.note && html`<${Fade} delay=${90} style=${{ position: "absolute", left: 120, right: 120, top: 966, font: `400 15px/1.3 ${BODY}`, color: "rgba(255,255,255,.5)" }}>${s.note}<//>`}
     <${Footer} index=${index} total=${total} title=${meta.title} />
   <//>`;
@@ -2289,9 +2300,42 @@ function CPipeline({ s, meta, index, total }) {
   <//>`;
 }
 
+// ---------- esit mesafe: s.bars [ustCizgi, altCizgi], s.origin, s.points [{tag, text, color}], s.note ----------
+function CEqual({ s, meta, index, total }) {
+  const bars = s.bars || [], pts = s.points || [];
+  const BL = 640, BH = 58, X = 120, Y1 = 400, Y2 = 540;
+  const b1 = useT(14, 34), b2 = useT(24, 34), dim = useT(56, 24);
+  const bar = (y, p, lab, k) => html`<div key=${k}>
+    <div style=${{ position: "absolute", left: X, top: y, width: BL * p, height: BH, borderRadius: 14,
+      background: `linear-gradient(90deg, ${C.teal}, ${C.green})`, boxShadow: `0 0 36px ${C.green}55` }} />
+    <div style=${{ position: "absolute", left: X + 26, top: y, height: BH, display: "flex", alignItems: "center", font: `600 26px/1 ${HEAD}`, color: "#04121a", opacity: p > 0.6 ? 1 : 0 }}>${lab}</div>
+  </div>`;
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}><${Head} s=${s} size=${64} max=${1500} /></div>
+    ${bars[0] != null && bar(Y1, b1, bars[0], 1)}
+    ${bars[1] != null && bar(Y2, b2, bars[1], 2)}
+    <div style=${{ position: "absolute", left: X, width: BL, top: Y2 + BH + 26, opacity: dim }}>
+      <div style=${{ position: "relative", height: 18, borderLeft: "2px solid rgba(255,255,255,.5)", borderRight: "2px solid rgba(255,255,255,.5)" }}>
+        <div style=${{ position: "absolute", left: 0, right: 0, top: 8, borderTop: "2px dashed rgba(255,255,255,.5)" }} />
+      </div>
+      <div style=${{ marginTop: 10, textAlign: "center", font: `500 20px/1 ${BODY}`, letterSpacing: ".14em", textTransform: "uppercase", color: "rgba(255,255,255,.75)" }}>${s.dimLabel || "Same length, same distance"}</div>
+    </div>
+    ${s.origin && html`<${Fade} delay=${64} style=${{ position: "absolute", left: X, width: BL, top: 760, font: `italic 400 20px/1.45 ${BODY}`, color: "rgba(255,255,255,.6)" }}>${s.origin}<//>`}
+    <div style=${{ position: "absolute", left: 880, right: 120, top: 330, display: "flex", flexDirection: "column", gap: 20 }}>
+      ${pts.map((p, i) => html`<${Pop} key=${i} delay=${40 + i * 10} style=${{ ...glass, padding: "22px 28px", borderLeft: `5px solid ${p.color || C.teal}` }}>
+        <div style=${{ font: `600 17px/1 ${BODY}`, letterSpacing: ".14em", textTransform: "uppercase", color: p.color || C.teal }}>${p.tag}</div>
+        <div style=${{ marginTop: 10, font: `500 27px/1.3 ${HEAD}` }}>${p.text}</div>
+      <//>`)}
+    </div>
+    ${s.note && html`<${Fade} delay=${84} style=${{ position: "absolute", left: 120, right: 120, top: 880, padding: "16px 24px", borderRadius: 14, border: "1px solid rgba(255,181,71,.45)",
+      background: "rgba(255,181,71,.08)", font: `500 23px/1.4 ${BODY}` }}><span style=${{ color: C.amber, fontWeight: 600 }}>${s.noteLabel || "So"} · </span>${s.note}<//>`}
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+
 registerSlideTypes({
   "c-cover": CCover, "c-map": CMap, "c-skyline": CSkyline, "c-section": CSection, "c-flow": CFlow,
   "c-tr-map": CTrMap, "c-race": CRace, "c-strip": CStrip, "c-funnel": CFunnel, "c-gauges": CGauges,
   "c-orbit": COrbit, "c-summary": CSummary, "c-real": CReal, "c-duo": CDuo, "c-rally": CRally, "c-ranked": CRanked, "c-partner-map": CPartnerMap, "c-finale": CFinale, "c-plays": CPlays, "c-road": CRoad, "c-country": CCountry, "c-stairs": CStairs,
-  "c-bubbles": CBubbles, "c-heat": CHeat, "c-priorities": CPriorities, "c-cards": CCards, "c-gap": CGap, "c-region": CRegion, "c-org": COrg, "c-roadmap": CRoadmap, "c-team": CTeam, "c-roles": CRoles, "c-scorecard": CScorecard, "c-pipeline": CPipeline,
+  "c-bubbles": CBubbles, "c-heat": CHeat, "c-priorities": CPriorities, "c-cards": CCards, "c-gap": CGap, "c-region": CRegion, "c-org": COrg, "c-roadmap": CRoadmap, "c-team": CTeam, "c-roles": CRoles, "c-scorecard": CScorecard, "c-pipeline": CPipeline, "c-equal": CEqual,
 });
