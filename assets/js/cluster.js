@@ -505,10 +505,11 @@ function loadMedia(src) {
     const buf = await r.arrayBuffer();
     mcrypto = mcrypto || await crypto.subtle.importKey("raw", Uint8Array.from(MKEY.match(/../g).map((b) => parseInt(b, 16))), "AES-GCM", false, ["decrypt"]);
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, mcrypto, buf.slice(12));
-    return URL.createObjectURL(new Blob([plain], { type: /\.png$/i.test(src) ? "image/png" : "image/jpeg" }));
+    return URL.createObjectURL(new Blob([plain], { type: /\.mp4$/i.test(src) ? "video/mp4" : /\.png$/i.test(src) ? "image/png" : "image/jpeg" }));
   })());
   return mcache.get(src);
 }
+window.deckMedia = loadMedia; // corridor.js'teki video karti da ayni yukleyiciyi kullanir
 function useMedia(src) {
   const [url, setUrl] = React.useState(() => (src && (!MKEY || /^data:/.test(src)) ? src : null));
   React.useEffect(() => {
