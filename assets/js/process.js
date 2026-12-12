@@ -280,4 +280,131 @@ function PGlossary({ s, meta, index, total }) {
   <//>`;
 }
 
-registerSlideTypes({ "p-flow": PFlow, "p-notes": PNotes, "p-table": PTable, "p-map": PMap, "p-cards": PCards, "p-raci": PRaci, "p-glossary": PGlossary });
+// ---------- p-week: haftalik ritim (corridor stili). Her satir bir toplanti gunu; adimlar soldan saga, satirlar isik yoluyla baglanir ----------
+// lanes: [{ day, name, aim, room, result, color, steps: [{ who, do }] }], foot: { label, text }. Adim numaralari kendiliginden verilir.
+function StepArrow({ color, delay }) {
+  const p = useSpring(delay, { damping: 200 });
+  return html`<svg width="34" height="26" viewBox="0 0 34 26" style=${{ alignSelf: "center", flexShrink: 0, opacity: p, filter: `drop-shadow(0 0 8px ${color})` }}>
+    <path d="M2 13 H30 M20 3 L31 13 L20 23" fill="none" stroke=${color} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="70" strokeDashoffset=${70 * (1 - p)} />
+  </svg>`;
+}
+function WeekLane({ l, from, delay }) {
+  return html`<div style=${{ display: "flex", alignItems: "stretch", gap: 30 }}>
+    <${Pop} delay=${delay} x=${-40} y=${0} style=${{ width: 330, flexShrink: 0, display: "flex", flexDirection: "column" }}>
+      <div style=${{ font: `600 62px/1 ${HEAD}`, letterSpacing: "-0.04em", color: l.color }}>${l.day}</div>
+      <div style=${{ marginTop: 10, font: `600 30px/1.15 ${HEAD}`, color: C.white }}>${l.name}</div>
+      <div style=${{ marginTop: 16, font: `400 21px/1.4 ${BODY}`, color: "rgba(255,255,255,.72)" }}><b style=${{ color: C.white, fontWeight: 600 }}>In the room:</b> ${l.room}</div>
+    <//>
+    <div style=${{ flex: 1, minWidth: 0, display: "flex", gap: 10 }}>
+      ${l.steps.map((s, i) => html`<${React.Fragment} key=${i}>
+        ${i > 0 && html`<${StepArrow} color=${l.color} delay=${delay + 6 + i * 7} />`}
+        <${Pop} delay=${delay + 8 + i * 7} style=${{ flex: "1 1 0", minWidth: 0, display: "grid" }}>
+          <div data-fit style=${{ background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.14)", borderTop: `4px solid ${l.color}`, borderRadius: 18, padding: "20px 22px 22px" }}>
+            <div style=${{ display: "flex", alignItems: "center", gap: 14 }}>
+              <span style=${{ width: 44, height: 44, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", background: l.color, color: "#04060C", font: `600 24px/1 ${HEAD}` }}>${from + i}</span>
+              <span style=${{ font: `600 23px/1.15 ${HEAD}`, color: C.white }}>${s.who}</span>
+            </div>
+            <div style=${{ marginTop: 16, font: `400 24px/1.38 ${BODY}`, color: "rgba(255,255,255,.86)" }}><${Rich} text=${s.do} /></div>
+          </div>
+        <//>
+      <//>`)}
+    </div>
+  </div>`;
+}
+function PWeek({ s, meta, index, total }) {
+  let n = 1;
+  return html`<${Frame} dark=${true}>
+    <div style=${{ position: "absolute", inset: 0, background: "rgba(5,8,16,.8)" }} />
+    <div data-body style=${{ ...PAD, top: 84 }}>
+      <${Kicker} text=${s.kicker} delay=${2} />
+      <${RiseText} text=${s.title} delay=${6} stagger=${2} gradientWords=${s.gradientWords || 0} style=${{ marginTop: 22, font: `600 68px/1.04 ${HEAD}`, letterSpacing: "-0.04em" }} />
+      <div style=${{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-evenly" }}>
+        ${s.lanes.map((l, i) => { const from = n; n += l.steps.length; const d = 16 + i * 34; return html`<${React.Fragment} key=${i}>
+          ${i > 0 && html`<${LaneLink} a=${s.lanes[i - 1].color} b=${l.color} text=${s.lanes[i - 1].result} delay=${d - 6} />`}
+          <${WeekLane} l=${l} from=${from} delay=${d} />
+        <//>`; })}
+      </div>
+      ${s.foot && html`<${Pop} delay=${88} style=${{ display: "flex", gap: 24, alignItems: "center", borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 18, font: `400 23px/1.4 ${BODY}`, color: "rgba(255,255,255,.82)" }}>
+        <span style=${{ display: "flex", gap: 14, alignItems: "center", font: `600 25px/1.2 ${HEAD}`, color: C.amber, whiteSpace: "nowrap" }}><span style=${{ width: 44, height: 44, borderRadius: "50%", display: "grid", placeItems: "center", background: C.amber, color: "#04060C", font: `600 24px/1 ${HEAD}` }}>${n}</span>${s.foot.label}</span><span><${Rich} text=${s.foot.text} /></span>
+      <//>`}
+    </div>
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+// iki gun arasindaki isik yolu: ust satirin sonucunu alt satirin basina tasir
+function LaneLink({ a, b, text, delay }) {
+  const p = useSpring(delay, { damping: 200, mass: 1.6 });
+  return html`<div style=${{ position: "relative", height: 64 }}>
+    <svg width="1680" height="64" style=${{ position: "absolute", inset: 0, overflow: "visible", filter: `drop-shadow(0 0 8px ${a})` }}>
+      <defs><linearGradient id="weeklink" gradientUnits="userSpaceOnUse" x1="1520" y1="0" x2="60" y2="0"><stop offset="0" stopColor=${a} /><stop offset="1" stopColor=${b} /></linearGradient></defs>
+      <path d="M1526 2 V16 Q1526 32 1510 32 H76 Q60 32 60 46 V54" fill="none" stroke="url(#weeklink)" strokeWidth="3.5" strokeLinecap="round" strokeDasharray="1560" strokeDashoffset=${1560 * (1 - p)} />
+      <path d="M50 46 L60 58 L70 46" fill="none" stroke=${b} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" opacity=${p > 0.95 ? 1 : 0} />
+    </svg>
+    ${text && html`<div style=${{ position: "absolute", left: 360, right: 0, top: 12, display: "grid", placeItems: "center", opacity: p }}><span style=${{ background: "#0A0F18", border: `1.5px solid ${a}`, borderRadius: 999, padding: "8px 24px", font: `600 21px/1.2 ${BODY}`, color: C.white }}>${text}</span></div>`}
+  </div>`;
+}
+
+// ---------- p-duty (sorumluluk) ve p-attend (katilim): her surecte ayni iki tablo, corridor stili ----------
+// p-duty: cols: [rol], rows: [{ n, text, color, marks: ["does"|"supports"|"decides"|"informed"|""] }]
+// p-attend: meetings: [{ day, name, color }], rows: [{ who, at: [[durum, tip]], brings, leaves }], tip: lead | must | join | no
+const MARKS = {
+  does: { label: "Does it", bg: C.green, fg: "#04060C", bd: C.green },
+  decides: { label: "Decides", bg: C.amber, fg: "#04060C", bd: C.amber },
+  supports: { label: "Supports", bg: "rgba(30,203,208,.12)", fg: "#7FE9EC", bd: "#1ECBD0" },
+  informed: { label: "Is informed", bg: "transparent", fg: "rgba(255,255,255,.7)", bd: "rgba(255,255,255,.32)" },
+};
+const STATES = { lead: MARKS.does, must: MARKS.decides, join: MARKS.supports, no: { bg: "transparent", fg: "rgba(255,255,255,.5)", bd: "transparent" } };
+const ROW = { background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.12)", borderRadius: 14, alignItems: "center" };
+function Pill({ m, text }) {
+  return html`<span style=${{ display: "inline-block", background: m.bg, color: m.fg, border: `1.5px solid ${m.bd}`, borderRadius: 999, padding: "8px 18px", font: `600 20px/1.1 ${BODY}`, whiteSpace: "nowrap" }}>${text || m.label}</span>`;
+}
+function Sheet({ s, meta, index, total, children, foot }) {
+  return html`<${Frame} dark=${true}>
+    <div style=${{ position: "absolute", inset: 0, background: "rgba(5,8,16,.8)" }} />
+    <div data-body style=${{ ...PAD, top: 84 }}>
+      <${Kicker} text=${s.kicker} delay=${2} />
+      <${RiseText} text=${s.title} delay=${6} stagger=${2} gradientWords=${0} style=${{ marginTop: 22, font: `600 68px/1.04 ${HEAD}`, letterSpacing: "-0.04em" }} />
+      <div style=${{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "space-evenly" }}>${children}</div>
+      ${foot}
+    </div>
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+function PDuty(props) {
+  const { s } = props, cols = { display: "grid", gridTemplateColumns: `minmax(0,1fr) repeat(${s.cols.length}, 208px)`, columnGap: 10 };
+  return html`<${Sheet} ...${props} foot=${html`<${Fade} delay=${70} style=${{ display: "flex", gap: 34, alignItems: "center", font: `400 20px/1.3 ${BODY}`, color: "rgba(255,255,255,.75)" }}>
+      ${Object.entries(MARKS).map(([k, m]) => html`<span key=${k} style=${{ display: "flex", gap: 12, alignItems: "center" }}><${Pill} m=${m} />${s.legend?.[k] || ""}</span>`)}
+    <//>`}>
+    <div style=${{ display: "grid", gap: 8 }}>
+      <${Fade} delay=${12} style=${{ ...cols, padding: "0 20px 6px", alignItems: "end" }}>
+        <span style=${{ font: `600 22px/1.2 ${HEAD}`, color: "rgba(255,255,255,.6)" }}>Step</span>
+        ${s.cols.map((c, i) => html`<span key=${i} style=${{ textAlign: "center", font: `600 22px/1.15 ${HEAD}`, color: C.white }}>${c}</span>`)}
+      <//>
+      ${s.rows.map((r, i) => html`<${Pop} key=${i} delay=${16 + i * 4} style=${{ ...ROW, ...cols, padding: "8px 20px", minHeight: 58 }}>
+        <div style=${{ display: "flex", gap: 16, alignItems: "center", font: `400 23px/1.25 ${BODY}`, color: C.white }}>
+          <span style=${{ width: 38, height: 38, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", background: r.color, color: "#04060C", font: `600 21px/1 ${HEAD}` }}>${i + 1}</span>${r.text}</div>
+        ${s.cols.map((c, j) => html`<div key=${j} style=${{ textAlign: "center" }}>${r.marks[j] ? html`<${Pill} m=${MARKS[r.marks[j]]} />` : html`<span style=${{ color: "rgba(255,255,255,.25)" }}>–</span>`}</div>`)}
+      <//>`)}
+    </div>
+  <//>`;
+}
+function PAttend(props) {
+  const { s } = props, cols = { display: "grid", gridTemplateColumns: "330px 230px 230px minmax(0,1fr) minmax(0,1fr)", columnGap: 24 };
+  const h = { font: `600 22px/1.2 ${HEAD}`, color: "rgba(255,255,255,.6)" }, td = { font: `400 22px/1.32 ${BODY}`, color: "rgba(255,255,255,.86)" };
+  return html`<${Sheet} ...${props}>
+    <div style=${{ display: "grid", gap: 10 }}>
+      <${Fade} delay=${12} style=${{ ...cols, padding: "0 24px 8px", alignItems: "end" }}>
+        <span style=${h}>Who</span>
+        ${s.meetings.map((m, i) => html`<div key=${i} style=${{ font: `600 32px/1 ${HEAD}`, color: m.color }}>${m.day}<div style=${{ marginTop: 8, font: `400 20px/1.2 ${BODY}`, color: "rgba(255,255,255,.75)" }}>${m.name}</div></div>`)}
+        <span style=${h}>Comes with</span><span style=${h}>Leaves with</span>
+      <//>
+      ${s.rows.map((r, i) => html`<${Pop} key=${i} delay=${16 + i * 6} style=${{ ...ROW, ...cols, padding: "14px 24px", minHeight: 92 }}>
+        <span style=${{ font: `600 25px/1.2 ${HEAD}`, color: C.white }}>${r.who}</span>
+        ${r.at.map(([txt, k], j) => html`<div key=${j} style=${k === "no" ? { font: `400 20px/1.2 ${BODY}`, color: STATES.no.fg } : {}}>${k === "no" ? txt : html`<${Pill} m=${STATES[k]} text=${txt} />`}</div>`)}
+        <div style=${td}>${r.brings}</div><div style=${td}>${r.leaves}</div>
+      <//>`)}
+    </div>
+  <//>`;
+}
+
+registerSlideTypes({ "p-flow": PFlow, "p-notes": PNotes, "p-table": PTable, "p-map": PMap, "p-cards": PCards, "p-raci": PRaci, "p-glossary": PGlossary, "p-week": PWeek, "p-duty": PDuty, "p-attend": PAttend });

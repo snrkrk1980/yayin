@@ -9,7 +9,7 @@ import "./night.js?v=20261104b"; // "n-..." sinematik slayt tipleri; night.js de
 import "./executive.js?v=20261125c"; // "e-..." slayt tipleri (executive stili); executive.js degisince ?v= artirin
 import "./cluster.js?v=20261212a"; // "c-onepage, c-bridge, c-actions, c-needs, c-commit" (PEM cluster plan formati); cluster.js degisince ?v= artirin
 import "./shelf.js?v=20261125e"; // "s-..." slayt tipleri (shelf stili, out-of-the-box urunler); shelf.js degisince ?v= artirin
-import "./process.js?v=20261212e"; // "p-..." slayt tipleri (surec sunumu: numarali kutu ve oklar); process.js degisince ?v= artirin
+import "./process.js?v=20261212h"; // "p-..." slayt tipleri (surec sunumu: numarali kutu ve oklar); process.js degisince ?v= artirin
 
 const data = JSON.parse(document.getElementById("deck-data").textContent);
 const slides = data.slides || [];
