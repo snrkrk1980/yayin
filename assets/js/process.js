@@ -293,7 +293,7 @@ function WeekLane({ l, from, delay }) {
     <${Pop} delay=${delay} x=${-40} y=${0} style=${{ width: 330, flexShrink: 0, display: "flex", flexDirection: "column" }}>
       <div style=${{ font: `600 62px/1 ${HEAD}`, letterSpacing: "-0.04em", color: l.color }}>${l.day}</div>
       <div style=${{ marginTop: 10, font: `600 30px/1.15 ${HEAD}`, color: C.white }}>${l.name}</div>
-      <div style=${{ marginTop: 16, font: `400 21px/1.4 ${BODY}`, color: "rgba(255,255,255,.72)" }}><b style=${{ color: C.white, fontWeight: 600 }}>In the room:</b> ${l.room}</div>
+      <div style=${{ marginTop: 16, font: `400 21px/1.4 ${BODY}`, color: "rgba(255,255,255,.72)" }}><b style=${{ color: C.white, fontWeight: 600 }}>${l.roomLabel || "In the room:"}</b> ${l.room}</div>
     <//>
     <div style=${{ flex: 1, minWidth: 0, display: "flex", gap: 10 }}>
       ${l.steps.map((s, i) => html`<${React.Fragment} key=${i}>
@@ -478,4 +478,83 @@ function PRooms(props) {
   <//>`;
 }
 
-registerSlideTypes({ "p-flow": PFlow, "p-notes": PNotes, "p-table": PTable, "p-map": PMap, "p-cards": PCards, "p-raci": PRaci, "p-glossary": PGlossary, "p-week": PWeek, "p-duty": PDuty, "p-attend": PAttend, "p-views": PViews, "p-rooms": PRooms });
+// ortak: sol tarafta renkli seritli kartlar, altta tek satirlik vurgu
+function SideCards({ cards, width = 590 }) {
+  return html`<div style=${{ width, flexShrink: 0, display: "grid", gap: 14 }}>
+    ${cards.map((c, i) => html`<${Pop} key=${i} delay=${18 + i * 9} x=${-30} y=${0} style=${{ ...ROW, borderLeft: `6px solid ${c.color}`, padding: "18px 24px 20px" }}>
+      <div style=${{ font: `600 34px/1.1 ${HEAD}`, letterSpacing: "-0.03em", color: c.color }}>${c.name}</div>
+      <div style=${{ marginTop: 10, font: `400 23px/1.38 ${BODY}`, color: "rgba(255,255,255,.84)" }}><${Rich} text=${c.text} /></div>
+    <//>`)}</div>`;
+}
+function AimLine({ a }) {
+  return html`<${Pop} delay=${70} style=${{ display: "flex", gap: 24, alignItems: "baseline", borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 20, font: `400 25px/1.4 ${BODY}`, color: C.white }}>
+    <span style=${{ font: `600 28px/1.2 ${HEAD}`, color: C.amber, whiteSpace: "nowrap" }}>${a.label}</span><span><${Rich} text=${a.text} /></span><//>`;
+}
+// ---------- p-limits: fiyat iki sinir arasinda (top istege bagli). levels: { top, zone, floor, base }: { name, text, color } ----------
+function PLimits(props) {
+  const { s } = props, L = s.levels, p = useSpring(26, { damping: 200, mass: 2.4 }), q = useSpring(46, { damping: 200, mass: 1.6 });
+  const W = 1050, H = 470, yT = L.top ? 78 : 22, yF = 268, yB = 352, name = (y, c, l, size = 30) => html`<g><text x="44" y=${y} fill=${c} style=${{ font: `600 ${size}px ${HEAD}` }}>${l.name}</text>${l.text && html`<text x="44" y=${y + 32} fill="rgba(255,255,255,.78)" style=${{ font: `400 22px ${BODY}` }}>${l.text}</text>`}</g>`;
+  return html`<${Sheet} ...${props} foot=${html`<${AimLine} a=${s.aim} />`}>
+    <${Fade} delay=${12} style=${{ font: `400 29px/1.42 ${BODY}`, color: "rgba(255,255,255,.88)", maxWidth: 1560 }}><${Rich} text=${s.lead} /><//>
+    <div style=${{ display: "flex", gap: 40, alignItems: "stretch" }}>
+      <${SideCards} cards=${s.cards} />
+      <${Fade} delay=${22} style=${{ flex: 1, minWidth: 0, ...ROW, display: "grid", placeItems: "center" }}>
+        <svg width="100%" viewBox=${`0 0 ${W} ${H}`}>
+          <rect x="20" y=${yB} width=${(W - 40) * p} height=${H - yB - 18} rx="10" fill="rgba(143,163,184,.2)" />
+          <rect x="20" y=${yT + (yF - yT) * (1 - q)} width=${W - 40} height=${(yF - yT) * q} fill=${L.zone.color} opacity=".17" />
+          ${L.top && html`<line x1="20" x2=${20 + (W - 40) * p} y1=${yT} y2=${yT} stroke=${L.top.color} strokeWidth="5" strokeLinecap="round" />`}
+          <line x1="20" x2=${20 + (W - 40) * p} y1=${yF} y2=${yF} stroke=${L.floor.color} strokeWidth="5" strokeLinecap="round" strokeDasharray="4 14" />
+          <g opacity=${q}>
+            ${L.top && name(yT - 24, L.top.color, L.top)}
+            ${name(yT + 92, L.zone.color, L.zone, 42)}
+            ${name(yF + 42, L.floor.color, L.floor)}
+            ${name(yB + 58, "#C3CEDB", L.base)}
+            <path d=${`M${W - 90} ${yT + 22} V${yF - 22} M${W - 104} ${yT + 38} L${W - 90} ${yT + 20} L${W - 76} ${yT + 38} M${W - 104} ${yF - 38} L${W - 90} ${yF - 20} L${W - 76} ${yF - 38}`} fill="none" stroke=${L.zone.color} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        </svg>
+      <//>
+    </div>
+  <//>`;
+}
+// ---------- p-build: fiyat neyden olusur (selale). bars: [{ name, text, v, color, total, tag }] ----------
+function PBuild(props) {
+  const { s } = props, H = 380; let run = 0;
+  const max = Math.max(...s.bars.filter((b) => b.total).map((b) => b.v));
+  const bars = s.bars.map((b) => { const from = b.total ? 0 : run; if (!b.total) run += b.v; return { ...b, from }; });
+  return html`<${Sheet} ...${props} foot=${html`<${AimLine} a=${s.aim} />`}>
+    <${Fade} delay=${12} style=${{ font: `400 29px/1.42 ${BODY}`, color: "rgba(255,255,255,.88)", maxWidth: 1560 }}><${Rich} text=${s.lead} /><//>
+    <div style=${{ display: "flex", gap: 14 }}>
+      ${bars.map((b, i) => html`<${BuildBar} key=${i} b=${b} H=${H} max=${max} delay=${20 + i * 6} />`)}
+    </div>
+  <//>`;
+}
+function BuildBar({ b, H, max, delay }) {
+  const p = useSpring(delay, { damping: 200 }), h = (b.v / max) * H, y = (b.from / max) * H;
+  return html`<div style=${{ flex: "1 1 0", minWidth: 0 }}>
+    <div style=${{ position: "relative", height: H, borderBottom: "1.5px solid rgba(255,255,255,.3)" }}>
+      <div style=${{ position: "absolute", left: 0, right: 0, bottom: y, height: h * p, background: b.color, opacity: b.total ? 1 : 0.85, borderRadius: 8, boxShadow: b.total ? `0 0 26px ${b.color}66` : "none", display: "grid", placeItems: "center", overflow: "hidden" }}>
+        ${b.tag && html`<span style=${{ font: `600 ${h < 34 ? 20 : 28}px/1 ${HEAD}`, color: "#04060C", opacity: p }}>${b.tag}</span>`}</div>
+    </div>
+    <div style=${{ marginTop: 16, opacity: p }}>
+      <div style=${{ font: `600 25px/1.15 ${HEAD}`, color: b.total ? b.color : C.white }}>${b.name}</div>
+      <div style=${{ marginTop: 8, font: `400 20px/1.35 ${BODY}`, color: "rgba(255,255,255,.76)" }}>${b.text}</div>
+    </div>
+  </div>`;
+}
+
+// ---------- p-compare: iki sutunlu karsilastirma. cols: [{ name, color }], rows: [{ k, v: [sol, sag] }] ----------
+function PCompare(props) {
+  const { s } = props, grid = { display: "grid", gridTemplateColumns: "250px 1fr 1fr", columnGap: 28 };
+  return html`<${Sheet} ...${props} foot=${html`<${AimLine} a=${s.aim} />`}>
+    <${Fade} delay=${12} style=${{ font: `400 29px/1.42 ${BODY}`, color: "rgba(255,255,255,.88)", maxWidth: 1600 }}><${Rich} text=${s.lead} /><//>
+    <div>
+      <div style=${grid}><span />${s.cols.map((c, i) => html`<${Pop} key=${i} delay=${18 + i * 8} style=${{ borderBottom: `5px solid ${c.color}`, padding: "0 24px 16px", font: `600 46px/1 ${HEAD}`, letterSpacing: "-0.03em", color: c.color }}>${c.name}<//>`)}</div>
+      ${s.rows.map((r, i) => html`<${Pop} key=${i} delay=${30 + i * 9} style=${{ ...grid, alignItems: "stretch", marginTop: 12 }}>
+        <div style=${{ alignSelf: "center", font: `600 25px/1.2 ${HEAD}`, color: "rgba(255,255,255,.7)" }}>${r.k}</div>
+        ${r.v.map((v, j) => html`<div key=${j} style=${{ ...ROW, padding: "20px 24px", font: `400 27px/1.35 ${BODY}`, color: C.white }}><${Rich} text=${v} /></div>`)}
+      <//>`)}
+    </div>
+  <//>`;
+}
+
+registerSlideTypes({ "p-flow": PFlow, "p-notes": PNotes, "p-table": PTable, "p-map": PMap, "p-cards": PCards, "p-raci": PRaci, "p-glossary": PGlossary, "p-week": PWeek, "p-duty": PDuty, "p-attend": PAttend, "p-views": PViews, "p-rooms": PRooms, "p-limits": PLimits, "p-build": PBuild, "p-compare": PCompare });
