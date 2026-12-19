@@ -281,7 +281,7 @@ function PGlossary({ s, meta, index, total }) {
 }
 
 // ---------- p-week: haftalik ritim (corridor stili). Her satir bir toplanti gunu; adimlar soldan saga, satirlar isik yoluyla baglanir ----------
-// lanes: [{ day, name, aim, room, result, color, steps: [{ who, do }] }], foot: { label, text }. Adim numaralari kendiliginden verilir.
+// lanes: [{ day, name, aim, room, result, color, steps: [{ who, do }] }], foot: { label, text }. Adim numaralari kendiliginden verilir. separate: true ise satirlar ayri sureclerdir: araya bag yerine ince cizgi girer, her satir 1'den baslar. Satirda alt: true ise kutular sirali adim degil secenektir: numara yok, ok yerine "or" (veya satirin or metni).
 function StepArrow({ color, delay }) {
   const p = useSpring(delay, { damping: 200 });
   return html`<svg width="34" height="26" viewBox="0 0 34 26" style=${{ alignSelf: "center", flexShrink: 0, opacity: p, filter: `drop-shadow(0 0 8px ${color})` }}>
@@ -297,12 +297,12 @@ function WeekLane({ l, from, delay }) {
     <//>
     <div style=${{ flex: 1, minWidth: 0, display: "flex", gap: 10 }}>
       ${l.steps.map((s, i) => html`<${React.Fragment} key=${i}>
-        ${i > 0 && html`<${StepArrow} color=${l.color} delay=${delay + 6 + i * 7} />`}
+        ${i > 0 && (l.alt ? html`<${Fade} delay=${delay + 6 + i * 7} style=${{ alignSelf: "center", flexShrink: 0, width: 62, textAlign: "center", font: `600 26px/1.15 ${HEAD}`, color: l.color }}>${l.or || "or"}<//>` : html`<${StepArrow} color=${l.color} delay=${delay + 6 + i * 7} />`)}
         <${Pop} delay=${delay + 8 + i * 7} style=${{ flex: "1 1 0", minWidth: 0, display: "grid" }}>
           <div data-fit style=${{ background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.14)", borderTop: `4px solid ${l.color}`, borderRadius: 18, padding: "20px 22px 22px" }}>
             <div style=${{ display: "flex", alignItems: "center", gap: 14 }}>
-              <span style=${{ width: 44, height: 44, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", background: l.color, color: "#04060C", font: `600 24px/1 ${HEAD}` }}>${from + i}</span>
-              <span style=${{ font: `600 23px/1.15 ${HEAD}`, color: C.white }}>${s.who}</span>
+              ${!l.alt && html`<span style=${{ width: 44, height: 44, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", background: l.color, color: "#04060C", font: `600 24px/1 ${HEAD}` }}>${from + i}</span>`}
+              <span style=${{ font: `600 ${l.alt ? 32 : 23}px/1.15 ${HEAD}`, color: C.white }}>${s.who}</span>
             </div>
             <div style=${{ marginTop: 16, font: `400 24px/1.38 ${BODY}`, color: "rgba(255,255,255,.86)" }}><${Rich} text=${s.do} /></div>
           </div>
@@ -319,8 +319,9 @@ function PWeek({ s, meta, index, total }) {
       <${Kicker} text=${s.kicker} delay=${2} />
       <${RiseText} text=${s.title} delay=${6} stagger=${2} gradientWords=${s.gradientWords || 0} style=${{ marginTop: 22, font: `600 68px/1.04 ${HEAD}`, letterSpacing: "-0.04em" }} />
       <div style=${{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-evenly" }}>
-        ${s.lanes.map((l, i) => { const from = n; n += l.steps.length; const d = 16 + i * 34; return html`<${React.Fragment} key=${i}>
-          ${i > 0 && html`<${LaneLink} a=${s.lanes[i - 1].color} b=${l.color} text=${s.lanes[i - 1].result} delay=${d - 6} />`}
+        ${s.lanes.map((l, i) => { if (s.separate) n = 1; const from = n; n += l.steps.length; const d = 16 + i * 34; return html`<${React.Fragment} key=${i}>
+          ${i > 0 && s.separate && html`<div style=${{ height: 1, background: "rgba(255,255,255,.22)" }} />`}
+          ${i > 0 && !s.separate && html`<${LaneLink} a=${s.lanes[i - 1].color} b=${l.color} text=${s.lanes[i - 1].result} delay=${d - 6} />`}
           <${WeekLane} l=${l} from=${from} delay=${d} />
         <//>`; })}
       </div>
@@ -422,7 +423,7 @@ function PViews(props) {
   const step = s.forecast.map((v, q) => `${q ? "L" : "M"}${X(q * 13)} ${Y(v)} L${X(q * 13 + 13)} ${Y(v)}`).join(" ");
   const lv = s.lv.map((v, i) => `${i ? "L" : "M"}${X((i * 52) / (s.lv.length - 1)).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
   // sag uctaki etiketler: yukaridan asagi sirala, en az 34 px ara birak
-  const ends = [[s.target, ct, s.cards[0].name], [s.forecast[3], cf, s.cards[1].name], [s.lv[s.lv.length - 1], cl, s.cards[2].tag]].map(([v, c, n]) => ({ y: Y(v), c, n })).sort((a, b) => a.y - b.y);
+  const ends = [[s.target, ct, s.cards[0].name], [s.forecast[3], cf, s.cards[1].tag || s.cards[1].name], [s.lv[s.lv.length - 1], cl, s.cards[2].tag]].map(([v, c, n]) => ({ y: Y(v), c, n })).sort((a, b) => a.y - b.y);
   if (ends[1].y - ends[0].y < 34) { const m = (ends[0].y + ends[1].y) / 2; ends[0].y = m - 17; ends[1].y = m + 17; }
   if (ends[2].y - ends[1].y < 34) ends[2].y = ends[1].y + 34;
   const tag = (y, c, n) => html`<text x=${W - R + 18} y=${y + 8} fill=${c} style=${{ font: `600 25px ${HEAD}` }}>${n}</text>`;
@@ -490,56 +491,104 @@ function AimLine({ a }) {
   return html`<${Pop} delay=${70} style=${{ display: "flex", gap: 24, alignItems: "baseline", borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 20, font: `400 25px/1.4 ${BODY}`, color: C.white }}>
     <span style=${{ font: `600 28px/1.2 ${HEAD}`, color: C.amber, whiteSpace: "nowrap" }}>${a.label}</span><span><${Rich} text=${a.text} /></span><//>`;
 }
-// ---------- p-limits: fiyat iki sinir arasinda (top istege bagli). levels: { top, zone, floor, base }: { name, text, color } ----------
+// ---------- p-limits: solda kartlar, sagda bir panel: fiyatin parcalari (bars: [{ name, text, v, color, total, tag }]) veya hafta seridi (week: { title, color, days: [{ day, text, on }], event: { from, span, text } }) ----------
 function PLimits(props) {
-  const { s } = props, L = s.levels, p = useSpring(26, { damping: 200, mass: 2.4 }), q = useSpring(46, { damping: 200, mass: 1.6 });
-  const W = 1050, H = 470, yT = L.top ? 78 : 22, yF = 268, yB = 352, name = (y, c, l, size = 30) => html`<g><text x="44" y=${y} fill=${c} style=${{ font: `600 ${size}px ${HEAD}` }}>${l.name}</text>${l.text && html`<text x="44" y=${y + 32} fill="rgba(255,255,255,.78)" style=${{ font: `400 22px ${BODY}` }}>${l.text}</text>`}</g>`;
+  const { s } = props;
   return html`<${Sheet} ...${props} foot=${html`<${AimLine} a=${s.aim} />`}>
     <${Fade} delay=${12} style=${{ font: `400 29px/1.42 ${BODY}`, color: "rgba(255,255,255,.88)", maxWidth: 1560 }}><${Rich} text=${s.lead} /><//>
     <div style=${{ display: "flex", gap: 40, alignItems: "stretch" }}>
       <${SideCards} cards=${s.cards} />
-      <${Fade} delay=${22} style=${{ flex: 1, minWidth: 0, ...ROW, display: "grid", placeItems: "center" }}>
-        <svg width="100%" viewBox=${`0 0 ${W} ${H}`}>
-          <rect x="20" y=${yB} width=${(W - 40) * p} height=${H - yB - 18} rx="10" fill="rgba(143,163,184,.2)" />
-          <rect x="20" y=${yT + (yF - yT) * (1 - q)} width=${W - 40} height=${(yF - yT) * q} fill=${L.zone.color} opacity=".17" />
-          ${L.top && html`<line x1="20" x2=${20 + (W - 40) * p} y1=${yT} y2=${yT} stroke=${L.top.color} strokeWidth="5" strokeLinecap="round" />`}
-          <line x1="20" x2=${20 + (W - 40) * p} y1=${yF} y2=${yF} stroke=${L.floor.color} strokeWidth="5" strokeLinecap="round" strokeDasharray="4 14" />
-          <g opacity=${q}>
-            ${L.top && name(yT - 24, L.top.color, L.top)}
-            ${name(yT + 92, L.zone.color, L.zone, 42)}
-            ${name(yF + 42, L.floor.color, L.floor)}
-            ${name(yB + 58, "#C3CEDB", L.base)}
-            <path d=${`M${W - 90} ${yT + 22} V${yF - 22} M${W - 104} ${yT + 38} L${W - 90} ${yT + 20} L${W - 76} ${yT + 38} M${W - 104} ${yF - 38} L${W - 90} ${yF - 20} L${W - 76} ${yF - 38}`} fill="none" stroke=${L.zone.color} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-          </g>
-        </svg>
+      <${Fade} delay=${22} style=${{ flex: 1, minWidth: 0, ...ROW, padding: "22px 28px 20px", display: "flex", flexDirection: "column", alignItems: "stretch" }}>
+        ${s.week ? html`<${WeekStrip} w=${s.week} />` : html`<${PriceBars} s=${s} />`}
       <//>
     </div>
   <//>`;
 }
-// ---------- p-build: fiyat neyden olusur (selale). bars: [{ name, text, v, color, total, tag }] ----------
-function PBuild(props) {
-  const { s } = props, H = 380; let run = 0;
-  const max = Math.max(...s.bars.filter((b) => b.total).map((b) => b.v));
+const PANEL = { font: `600 25px/1.2 ${HEAD}`, color: "rgba(255,255,255,.7)" };
+function PriceBars({ s }) {
+  const H = 280; let run = 0;
   const bars = s.bars.map((b) => { const from = b.total ? 0 : run; if (!b.total) run += b.v; return { ...b, from }; });
-  return html`<${Sheet} ...${props} foot=${html`<${AimLine} a=${s.aim} />`}>
-    <${Fade} delay=${12} style=${{ font: `400 29px/1.42 ${BODY}`, color: "rgba(255,255,255,.88)", maxWidth: 1560 }}><${Rich} text=${s.lead} /><//>
-    <div style=${{ display: "flex", gap: 14 }}>
-      ${bars.map((b, i) => html`<${BuildBar} key=${i} b=${b} H=${H} max=${max} delay=${20 + i * 6} />`)}
-    </div>
-  <//>`;
+  const max = Math.max(run, ...bars.map((b) => b.v));
+  return html`<div style=${{ ...PANEL, marginBottom: 36 }}>${s.barsTitle}</div>
+    <div style=${{ display: "flex", gap: 14 }}>${bars.map((b, i) => html`<${BuildBar} key=${i} b=${b} H=${H} max=${max} delay=${28 + i * 6} />`)}</div>`;
+}
+function WeekStrip({ w }) {
+  const e = w.event, p = useSpring(62, { damping: 200 }), grid = { display: "grid", gridTemplateColumns: `repeat(${w.days.length}, minmax(0,1fr))`, columnGap: 14 };
+  return html`<div style=${{ ...PANEL, marginBottom: 20 }}>${w.title}</div>
+    <div style=${{ ...grid, flex: 1 }}>${w.days.map((d, i) => html`<${Pop} key=${i} delay=${28 + i * 6} style=${{ borderRadius: 14, padding: "20px 18px", background: d.on ? `${w.color}2e` : "rgba(255,255,255,.045)", border: `1.5px solid ${d.on ? w.color : "rgba(255,255,255,.12)"}`, boxShadow: d.on ? `0 0 26px ${w.color}44` : "none" }}>
+      <div style=${{ font: `600 ${d.on ? 27 : 25}px/1.1 ${HEAD}`, letterSpacing: "-0.03em", color: d.on ? w.color : "rgba(255,255,255,.6)" }}>${d.day}</div>
+      <div style=${{ marginTop: 14, font: `400 22px/1.38 ${BODY}`, color: d.on ? C.white : "rgba(255,255,255,.6)" }}><${Rich} text=${d.text} /></div>
+    <//>`)}</div>
+    ${e && html`<div style=${{ ...grid, marginTop: 18 }}><div style=${{ gridColumn: `${e.from} / span ${e.span}`, opacity: p, border: `1.5px dashed ${C.amber}`, borderRadius: 14, padding: "14px 18px", font: `400 22px/1.35 ${BODY}`, color: "rgba(255,255,255,.88)" }}><${Rich} text=${e.text} /></div></div>`}`;
 }
 function BuildBar({ b, H, max, delay }) {
   const p = useSpring(delay, { damping: 200 }), h = (b.v / max) * H, y = (b.from / max) * H;
   return html`<div style=${{ flex: "1 1 0", minWidth: 0 }}>
     <div style=${{ position: "relative", height: H, borderBottom: "1.5px solid rgba(255,255,255,.3)" }}>
       <div style=${{ position: "absolute", left: 0, right: 0, bottom: y, height: h * p, background: b.color, opacity: b.total ? 1 : 0.85, borderRadius: 8, boxShadow: b.total ? `0 0 26px ${b.color}66` : "none", display: "grid", placeItems: "center", overflow: "hidden" }}>
-        ${b.tag && html`<span style=${{ font: `600 ${h < 34 ? 20 : 28}px/1 ${HEAD}`, color: "#04060C", opacity: p }}>${b.tag}</span>`}</div>
+        ${b.tag && h >= 34 && html`<span style=${{ font: `600 28px/1 ${HEAD}`, color: "#04060C", opacity: p }}>${b.tag}</span>`}</div>
+      ${b.tag && h < 34 && html`<div style=${{ position: "absolute", left: 0, right: 0, bottom: y + h + 8, textAlign: "center", font: `600 28px/1 ${HEAD}`, color: b.color, opacity: p }}>${b.tag}</div>`}
     </div>
     <div style=${{ marginTop: 16, opacity: p }}>
       <div style=${{ font: `600 25px/1.15 ${HEAD}`, color: b.total ? b.color : C.white }}>${b.name}</div>
       <div style=${{ marginTop: 8, font: `400 20px/1.35 ${BODY}`, color: "rgba(255,255,255,.76)" }}>${b.text}</div>
     </div>
   </div>`;
+}
+
+// ---------- p-merge: alt alta iki giris (soldan saga), tek cizgiyle altta ortak yola baglanir. groups: [{ key, name, sub, color, steps }], then: { key, text, color, condLabel, steps: [{ who, do, cond }] }, aim ----------
+const MG = { label: 310, row: 173, gap: 28, col: 294, arrow: 44, bus: 1662, link: 84, cCol: 240, cArrow: 48 }; // ustte 310 + 4 x 294 + 3 x 44 = 1618; altta 6 x 240 + 5 x 48 = 1680
+function MergeStep({ s, id, color, width, delay }) {
+  return html`<${Pop} delay=${delay} style=${{ width, flexShrink: 0, display: "grid" }}>
+    <div style=${{ background: "rgba(16,21,31,.94)", border: s.cond ? `1.5px dashed ${C.amber}99` : "1px solid rgba(255,255,255,.14)", borderTop: `4px solid ${s.cond ? C.amber : color}`, borderRadius: 16, padding: "14px 18px 14px" }}>
+      <div style=${{ display: "flex", alignItems: "center", gap: 12, minHeight: 46 }}>
+        <span style=${{ width: 44, height: 44, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", background: s.cond ? C.amber : color, color: "#04060C", font: `600 20px/1 ${HEAD}` }}>${id}</span>
+        <span style=${{ font: `600 22px/1.12 ${HEAD}`, color: C.white }}>${s.who}</span>
+      </div>
+      <div style=${{ marginTop: 10, font: `400 21px/1.34 ${BODY}`, color: "rgba(255,255,255,.86)" }}><${Rich} text=${s.do} /></div>
+    </div>
+  <//>`;
+}
+function MergeRow({ steps, k, color, delay, width, arrow }) {
+  return html`<div style=${{ display: "flex", alignItems: "stretch" }}>${steps.map((s, i) => html`<${React.Fragment} key=${i}>
+    ${i > 0 && html`<div style=${{ width: arrow, display: "grid", placeItems: "center" }}><${StepArrow} color=${color} delay=${delay + i * 6} /></div>`}
+    <${MergeStep} s=${s} id=${k + (i + 1)} color=${color} width=${width} delay=${delay + 4 + i * 6} />
+  <//>`)}</div>`;
+}
+function PMerge({ s, meta, index, total }) {
+  const t = s.then, G = s.groups, top = G.length * MG.row + (G.length - 1) * MG.gap, yl = top + 32, cs = MG.cCol + MG.cArrow;
+  const p = useSpring(46, { damping: 200, mass: 1.6 }), p2 = useSpring(56, { damping: 200, mass: 1.6 }), q = useSpring(66, { damping: 200 });
+  const ci = t.steps.findIndex((x) => x.cond), cn = t.steps.filter((x) => x.cond).length;
+  const end = (g) => MG.label + g.steps.length * (MG.col + MG.arrow) - MG.arrow + 10, mid = (i) => i * (MG.row + MG.gap) + MG.row / 2;
+  return html`<${Frame} dark=${true}>
+    <div style=${{ position: "absolute", inset: 0, background: "rgba(5,8,16,.8)" }} />
+    <div data-body style=${{ ...PAD, top: 84 }}>
+      <${Kicker} text=${s.kicker} delay=${2} />
+      <${RiseText} text=${s.title} delay=${6} stagger=${2} gradientWords=${0} style=${{ marginTop: 18, font: `600 60px/1.04 ${HEAD}`, letterSpacing: "-0.04em" }} />
+      <div style=${{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+        <div style=${{ position: "relative", height: top + MG.link }}>
+          <svg width="1680" height=${top + MG.link} style=${{ position: "absolute", inset: 0, overflow: "visible", filter: `drop-shadow(0 0 8px ${t.color}88)` }} fill="none" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+            ${G.map((g, i) => html`<path key=${i} d=${i === 0 ? `M${end(g)} ${mid(i)} H${MG.bus - 16} Q${MG.bus} ${mid(i)} ${MG.bus} ${mid(i) + 16} V${mid(1)}` : `M${end(g)} ${mid(i)} H${MG.bus}`} stroke=${g.color} strokeDasharray="1100" strokeDashoffset=${1100 * (1 - p)} />`)}
+            <path d=${`M${MG.bus} ${mid(1)} V${yl - 16} Q${MG.bus} ${yl} ${MG.bus - 16} ${yl} H76 Q60 ${yl} 60 ${yl + 16} V${top + MG.link - 10}`} stroke=${t.color} strokeDasharray="1900" strokeDashoffset=${1900 * (1 - p2)} />
+            <path d=${`M50 ${top + MG.link - 18} L60 ${top + MG.link - 6} L70 ${top + MG.link - 18}`} stroke=${t.color} opacity=${p2 > 0.95 ? 1 : 0} />
+            <circle cx=${MG.bus} cy=${mid(1)} r="8" fill=${t.color} opacity=${p2} />
+          </svg>
+          ${G.map((g, i) => html`<div key=${i} style=${{ position: "absolute", left: 0, top: i * (MG.row + MG.gap), height: MG.row, display: "flex", alignItems: "stretch" }}>
+            <${Pop} delay=${14 + i * 14} x=${-30} y=${0} style=${{ width: MG.label, flexShrink: 0, paddingRight: 26, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+              <div style=${{ font: `600 36px/1.06 ${HEAD}`, letterSpacing: "-0.035em", color: g.color }}>${g.name}</div>
+              <div style=${{ marginTop: 9, font: `400 20px/1.34 ${BODY}`, color: "rgba(255,255,255,.74)" }}>${g.sub}</div>
+            <//>
+            <${MergeRow} steps=${g.steps} k=${g.key} color=${g.color} delay=${18 + i * 14} width=${MG.col} arrow=${MG.arrow} />
+          </div>`)}
+          <div style=${{ position: "absolute", left: 1180, top: yl, transform: "translate(-50%,-50%)", opacity: q, background: "#0A1018", border: `1.5px solid ${t.color}`, borderRadius: 99, padding: "8px 24px", font: `600 21px/1.2 ${BODY}`, color: C.white, whiteSpace: "nowrap" }}>${t.text}</div>
+          ${ci >= 0 && html`<div style=${{ position: "absolute", left: ci * cs, width: cn * cs - MG.cArrow, bottom: 8, opacity: q, display: "flex", alignItems: "center", gap: 12, font: `600 20px/1 ${BODY}`, color: C.amber }}><span style=${{ flex: 1, height: 2, background: C.amber }} />${t.condLabel}<span style=${{ flex: 1, height: 2, background: C.amber }} /></div>`}
+        </div>
+        <${MergeRow} steps=${t.steps} k=${t.key} color=${t.color} delay=${62} width=${MG.cCol} arrow=${MG.cArrow} />
+      </div>
+      <${AimLine} a=${s.aim} />
+    </div>
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
 }
 
 // ---------- p-compare: iki sutunlu karsilastirma. cols: [{ name, color }], rows: [{ k, v: [sol, sag] }] ----------
@@ -557,4 +606,4 @@ function PCompare(props) {
   <//>`;
 }
 
-registerSlideTypes({ "p-flow": PFlow, "p-notes": PNotes, "p-table": PTable, "p-map": PMap, "p-cards": PCards, "p-raci": PRaci, "p-glossary": PGlossary, "p-week": PWeek, "p-duty": PDuty, "p-attend": PAttend, "p-views": PViews, "p-rooms": PRooms, "p-limits": PLimits, "p-build": PBuild, "p-compare": PCompare });
+registerSlideTypes({ "p-flow": PFlow, "p-notes": PNotes, "p-table": PTable, "p-map": PMap, "p-cards": PCards, "p-raci": PRaci, "p-glossary": PGlossary, "p-week": PWeek, "p-duty": PDuty, "p-attend": PAttend, "p-views": PViews, "p-rooms": PRooms, "p-limits": PLimits, "p-compare": PCompare, "p-merge": PMerge });
