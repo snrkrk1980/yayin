@@ -1957,10 +1957,10 @@ function CFinale({ s, meta, index, total }) {
       </div>
     </div>
     <div style=${{ position: "absolute", left: 120, right: 120, top: 462, display: "grid", gridTemplateColumns: `repeat(${s.items.length}, 1fr)`, gap: 22 }}>
-      ${s.items.map((it, i) => html`<${Pop} key=${i} delay=${62 + i * 14} style=${{ ...glass, padding: "24px 26px", borderTop: `4px solid ${it.color}`, boxShadow: `0 0 ${16 + 22 * glow}px ${it.color}22`, minHeight: 236, boxSizing: "border-box" }}>
+      ${s.items.map((it, i) => html`<${Pop} key=${i} delay=${62 + i * 14} style=${{ ...glass, padding: s.items.length > 4 ? "20px 20px" : "24px 26px", borderTop: `4px solid ${it.color}`, boxShadow: `0 0 ${16 + 22 * glow}px ${it.color}22`, minHeight: 236, boxSizing: "border-box" }}>
         <div style=${{ font: `600 17px/1 ${HEAD}`, letterSpacing: ".14em", textTransform: "uppercase", color: it.color }}>${it.tag}</div>
-        <div style=${{ marginTop: 14, font: `600 30px/1.15 ${HEAD}` }}>${it.title}</div>
-        <div style=${{ marginTop: 12, font: `400 21px/1.4 ${BODY}`, color: "rgba(255,255,255,.84)" }}>${it.text}</div>
+        <div style=${{ marginTop: 14, font: `600 ${s.items.length > 4 ? 26 : 30}px/1.15 ${HEAD}` }}>${it.title}</div>
+        <div style=${{ marginTop: 12, font: `400 ${s.items.length > 4 ? 19 : 21}px/1.4 ${BODY}`, color: "rgba(255,255,255,.84)" }}>${it.text}</div>
       <//>`)}
     </div>
     ${s.pillsLabel && html`<${Fade} delay=${118} style=${{ position: "absolute", left: 120, right: 120, top: 726, font: `600 16px/1 ${HEAD}`, letterSpacing: ".16em", textTransform: "uppercase", color: C.amber }}>${s.pillsLabel}<//>`}
@@ -2111,7 +2111,7 @@ function CTeam({ s, meta, index, total }) {
         </div>
       </div>`;
     })}
-    ${s.note && html`<${Fade} delay=${90} style=${{ position: "absolute", left: 120, ...(cp ? { right: 120 } : {}), bottom: 112, font: `400 17px/1.4 ${BODY}`, color: muted }}>${s.note}<//>`}
+    ${s.note && html`<${Fade} delay=${90} style=${{ position: "absolute", left: 120, ...(cp ? { right: 120 } : {}), bottom: 112, font: s.noteRed ? `600 21px/1.4 ${BODY}` : `400 17px/1.4 ${BODY}`, color: s.noteRed ? RED : muted }}>${s.note}<//>`}
     <${Footer} index=${index} total=${total} title=${meta.title} />
   <//>`;
 }
