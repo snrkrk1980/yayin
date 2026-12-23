@@ -2111,6 +2111,7 @@ function CTeam({ s, meta, index, total }) {
         </div>
       </div>`;
     })}
+    ${s.callout && html`<${Fade} delay=${84} style=${{ position: "absolute", left: s.callout.x, top: s.callout.y, width: s.callout.w, height: s.callout.h, boxSizing: "border-box", padding: "0 20px", borderRadius: 12, border: `1px dashed ${s.callout.color}`, background: `${s.callout.color}12`, display: "flex", alignItems: "center", font: `400 18px/1.35 ${BODY}` }}><span><span style=${{ color: s.callout.color, fontWeight: 600 }}>${s.callout.label} </span>${s.callout.text}</span><//>`}
     ${s.note && html`<${Fade} delay=${90} style=${{ position: "absolute", left: 120, ...(cp ? { right: 120 } : {}), bottom: 112, font: s.noteRed ? `600 21px/1.4 ${BODY}` : `400 17px/1.4 ${BODY}`, color: s.noteRed ? RED : muted }}>${s.note}<//>`}
     <${Footer} index=${index} total=${total} title=${meta.title} />
   <//>`;
