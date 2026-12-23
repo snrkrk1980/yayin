@@ -281,7 +281,7 @@ function PGlossary({ s, meta, index, total }) {
 }
 
 // ---------- p-week: haftalik ritim (corridor stili). Her satir bir toplanti gunu; adimlar soldan saga, satirlar isik yoluyla baglanir ----------
-// lanes: [{ day, name, aim, room, result, color, steps: [{ who, do }] }], foot: { label, text }. Adim numaralari kendiliginden verilir. separate: true ise satirlar ayri sureclerdir: araya bag yerine ince cizgi girer, her satir 1'den baslar. Satirda alt: true ise kutular sirali adim degil secenektir: numara yok, ok yerine "or" (veya satirin or metni).
+// lanes: [{ day, name, aim, room, result, color, steps: [{ who, do }] }], foots: [{ label, text, q }] (q: true ise numara yerine soru isareti: toplantida sorulacak soru). Adim numaralari kendiliginden verilir. separate: true ise satirlar ayri sureclerdir: araya bag yerine ince cizgi girer, her satir 1'den baslar. Satirda alt: true ise kutular sirali adim degil secenektir: numara yok, ok yerine "or" (veya satirin or metni).
 function StepArrow({ color, delay }) {
   const p = useSpring(delay, { damping: 200 });
   return html`<svg width="34" height="26" viewBox="0 0 34 26" style=${{ alignSelf: "center", flexShrink: 0, opacity: p, filter: `drop-shadow(0 0 8px ${color})` }}>
@@ -327,8 +327,8 @@ function PWeek({ s, meta, index, total }) {
       </div>
       ${s.foots && html`<${Pop} delay=${88} style=${{ display: "flex", gap: 60, borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 18 }}>
         ${s.foots.map((x, i) => html`<div key=${i} style=${{ display: "flex", gap: 14, alignItems: "center", font: `400 22px/1.35 ${BODY}`, color: "rgba(255,255,255,.82)" }}>
-          <span style=${{ width: 44, height: 44, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", background: C.amber, color: "#04060C", font: `600 24px/1 ${HEAD}` }}>${n + i}</span>
-          <span style=${{ font: `600 24px/1.2 ${HEAD}`, color: C.amber, whiteSpace: "nowrap" }}>${x.label}</span><span><${Rich} text=${x.text} /></span></div>`)}
+          <span style=${{ width: 44, height: 44, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", background: C.amber, color: "#04060C", font: `600 24px/1 ${HEAD}` }}>${x.q ? "?" : n + i}</span>
+          ${x.label && html`<span style=${{ font: `600 24px/1.2 ${HEAD}`, color: C.amber, whiteSpace: "nowrap" }}>${x.label}</span>`}<span><${Rich} text=${x.text} /></span></div>`)}
       <//>`}
     </div>
     <${Footer} index=${index} total=${total} title=${meta.title} />
