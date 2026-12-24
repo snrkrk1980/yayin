@@ -2189,7 +2189,7 @@ function CScorecard({ s, meta, index, total }) {
   const ys = s.years || [];
   const rows = [...(s.rows || []), ...(s.total ? [{ ...s.total, team: true, split: true }] : []), ...(s.after || []).map((r, i) => ({ ...r, minor: true, split: i === 0 }))];
   const side = s.side || [], sideW = s.sideW || 380;
-  const L = 120, W = side.length ? 1680 - sideW - 40 : 1680, base = 812, PX = 2.3;
+  const L = 120, W = side.length ? 1680 - sideW - 40 : 1680, base = 812, PX = s.px || 2.3, big = !!s.barW;
   const wt = (r) => (r.minor ? 0.72 : 1), tw = rows.reduce((x, r) => x + wt(r), 0), unit = W / tw;
   const xs = rows.reduce((a, r, i) => (a.push(i ? a[i - 1] + wt(rows[i - 1]) * unit : 0), a), []);
   const sum = (r) => {
@@ -2203,7 +2203,7 @@ function CScorecard({ s, meta, index, total }) {
     <div style=${{ position: "absolute", left: L, top: 0, width: W, height: 1080 }}>
       ${rows.map((r, i) => {
         const mn = !!r.minor, slot = wt(r) * unit, x = xs[i];
-        const BW = mn ? 34 : 50, BG = mn ? 6 : 8;
+        const BW = mn ? 34 : s.barW || 50, BG = mn ? 6 : big ? 14 : 8;
         const sm = r.noSum ? null : sum(r), col = r.team ? C.teal : sm == null ? "#8FA3B8" : pctCol(sm);
         const d = 16 + i * 8, q = useT(d, 16);
         const gw = ys.length * BW + (ys.length - 1) * BG, gx = x + (slot - gw) / 2;
@@ -2219,20 +2219,20 @@ function CScorecard({ s, meta, index, total }) {
               <span style=${{ writingMode: "vertical-rl", transform: "rotate(180deg)", font: `600 16px/1 ${HEAD}`, letterSpacing: ".06em", color: "rgba(255,255,255,.75)", whiteSpace: "nowrap" }}>${c.text}</span>
             </div>`;
             if (!c || c.text) return html`<div key=${k} style=${{ position: "absolute", left: bx - 12, width: BW + 24, top: base - 30, textAlign: "center", font: `500 ${mn ? 12 : 14}px/1.1 ${BODY}`, color: "rgba(255,255,255,.45)", opacity: bq }}>${c ? c.text : "—"}</div>`;
-            const p = Math.round((c.a / c.t) * 100), bc = c.tag ? "rgba(255,255,255,.32)" : pctCol(p), h = Math.min(p, 200) * PX * bq;
+            const p = Math.round((c.a / c.t) * 100), ins = big && p < 100, bc = c.tag ? "rgba(255,255,255,.32)" : pctCol(p), h = Math.min(p, 200) * PX * bq;
             return html`<div key=${k}>
               <div style=${{ position: "absolute", left: bx, width: BW, top: base - h, height: h, borderRadius: mn ? "7px 7px 2px 2px" : "10px 10px 3px 3px",
                 background: c.tag ? bc : `linear-gradient(180deg, ${bc}, ${bc}99)`, boxShadow: c.tag || mn ? "none" : `0 0 18px ${bc}55` }} />
-              <div style=${{ position: "absolute", left: bx - 18, width: BW + 36, top: c.ghost ? base - h + 14 : base - h - (mn ? 40 : 50), textAlign: "center", opacity: bq }}>
-                <div style=${{ font: `600 ${c.tag ? (mn ? 13 : 15) : mn ? 16 : 21}px/1 ${HEAD}`, color: c.tag ? "rgba(255,255,255,.6)" : c.ghost ? "#fff" : bc, whiteSpace: "nowrap" }}>${c.tag || p + "%"}</div>
-                <div style=${{ marginTop: 4, font: `400 ${mn ? 11 : 13}px/1 ${BODY}`, color: c.ghost ? "#fff" : muted, whiteSpace: "nowrap" }}>€${fmt(c.a / 1e6, c.a < 1e6 ? 2 : 1)}m</div>
+              <div style=${{ position: "absolute", left: bx - 18, width: BW + 36, top: c.ghost || ins ? base - h + 14 : base - h - (mn ? 40 : big ? 58 : 50), textAlign: "center", opacity: bq }}>
+                <div style=${{ font: `600 ${c.tag ? (mn ? 13 : 15) : mn ? 16 : big ? 27 : 21}px/1 ${HEAD}`, color: ins ? "#06121f" : c.tag ? "rgba(255,255,255,.6)" : c.ghost ? "#fff" : bc, whiteSpace: "nowrap" }}>${c.tag || p + "%"}</div>
+                <div style=${{ marginTop: 4, font: `${ins ? 600 : 400} ${mn ? 11 : big ? 17 : 13}px/1 ${BODY}`, color: ins ? "#06121f" : c.ghost ? "#fff" : muted, whiteSpace: "nowrap" }}>€${fmt(c.a / 1e6, c.a < 1e6 ? 2 : 1)}m</div>
               </div>
               ${c.ghost && html`<div style=${{ position: "absolute", left: bx, width: BW, top: p100 + 6, height: base - h - p100 - 6, boxSizing: "border-box", borderRadius: "10px 10px 0 0", border: "1.5px dashed rgba(255,255,255,.35)", borderBottom: "none", display: "flex", alignItems: "center", justifyContent: "center", opacity: bq }}>
                 <span style=${{ writingMode: "vertical-rl", transform: "rotate(180deg)", font: `600 16px/1 ${HEAD}`, letterSpacing: ".03em", color: "rgba(255,255,255,.75)", whiteSpace: "nowrap" }}>${c.ghost}</span>
               </div>`}
             </div>`;
           })}
-          ${ys.map((y, k) => html`<div key=${"y" + k} style=${{ position: "absolute", left: gx + k * (BW + BG) - 8, width: BW + 16, top: base + 10, textAlign: "center", font: `500 ${mn ? 12 : 14}px/1 ${BODY}`, color: k === ys.length - 1 ? "#fff" : muted, opacity: q }}>${y}</div>`)}
+          ${ys.map((y, k) => html`<div key=${"y" + k} style=${{ position: "absolute", left: gx + k * (BW + BG) - 8, width: BW + 16, top: base + 10, textAlign: "center", font: `500 ${mn ? 12 : big ? 17 : 14}px/1 ${BODY}`, color: k === ys.length - 1 ? "#fff" : muted, opacity: q }}>${y}</div>`)}
           <div style=${{ position: "absolute", left: x, width: slot, top: base + (mn ? 34 : 38), textAlign: "center", opacity: q }}>
             <div style=${{ font: `600 ${mn ? 19 : 25}px/1.05 ${HEAD}` }}>${r.team ? r.name : first}</div>
             <div style=${{ marginTop: 4, font: `400 ${mn ? 13 : 15}px/1.1 ${BODY}`, color: muted, height: 17 }}>${r.team ? (s.teamSub || "") : rest.join(" ")}</div>
@@ -2245,7 +2245,7 @@ function CScorecard({ s, meta, index, total }) {
         </div>`;
       })}
       <div style=${{ position: "absolute", left: 0, width: W * lineP, top: p100, height: 0, borderTop: "2px dashed rgba(255,255,255,.75)" }} />
-      <div style=${{ position: "absolute", left: 18, top: p100 - 26, font: `600 15px/1 ${BODY}`, letterSpacing: ".12em", color: "rgba(255,255,255,.8)", opacity: lineP }}>TARGET 100%</div>
+      <div style=${{ position: "absolute", left: big ? W + 16 : 18, top: big ? p100 - 7 : p100 - 26, whiteSpace: "nowrap", font: `600 15px/1 ${BODY}`, letterSpacing: ".12em", color: "rgba(255,255,255,.8)", opacity: lineP }}>TARGET 100%</div>
       <div style=${{ position: "absolute", left: 0, width: W, top: base, height: 0, borderTop: "1px solid rgba(255,255,255,.3)" }} />
     </div>
     ${side.length > 0 && html`<${Fade} delay=${70} style=${{ position: "absolute", left: L + W + 40, width: sideW, top: s.sideTop || 330, display: "flex", flexDirection: "column", gap: 18 }}>
