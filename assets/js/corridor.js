@@ -2095,14 +2095,17 @@ function CTeam({ s, meta, index, total }) {
             ${m.city && html`<span style=${{ font: `400 13px/1 ${BODY}`, color: muted, whiteSpace: "nowrap" }}>${m.city}</span>`}
             <span style=${{ marginLeft: "auto", font: `600 ${s.dense ? 16 : 19}px/1.15 ${HEAD}`, color: c, whiteSpace: "nowrap" }}>${m.value}</span>
           <//>` : html`${dv(m, mi, c)}<${Pop} key=${mi} delay=${42 + (k++) * 2} y=${24} style=${{ ...glass, borderRadius: 12,
-            ...(m.dotted ? { border: `1.5px dashed ${c}` } : { borderLeft: `3px solid ${c}` }), padding: "10px 12px", ...(m.wide ? { gridColumn: "1 / -1" } : {}), ...(m.spacer ? { visibility: "hidden" } : {}) }}>
+            ...(m.dotted ? { border: `1.5px dashed ${c}` } : { borderLeft: `3px solid ${c}` }),
+            // half:{text,color} -> iki ekibe yari yariya calisan kisi: kutu ortadan iki renge bolunur, sagda diger yari yazar
+            ...(m.half ? { borderRight: `3px solid ${m.half.color}`, background: `linear-gradient(90deg, ${c}40 0 50%, ${m.half.color}40 50% 100%)` } : {}), padding: "10px 12px", ...(m.wide ? { gridColumn: "1 / -1" } : {}), ...(m.spacer ? { visibility: "hidden" } : {}) }}>
             <div style=${{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: s.oneRow ? "nowrap" : "wrap", columnGap: s.oneRow ? 6 : 8, rowGap: 2 }}>
               <span style=${{ font: `600 ${s.nameSize || 20}px/1.15 ${HEAD}`, ...(s.oneRow ? { whiteSpace: "nowrap", letterSpacing: "-0.015em" } : {}) }}>${m.name}</span>
               ${m.tag && html`<span style=${{ font: `600 14px/1 ${BODY}`, color: "#0b1622", background: c, borderRadius: 6, padding: "4px 8px", whiteSpace: "nowrap" }}>${m.tag}</span>`}
               ${m.value && html`<span style=${{ marginLeft: "auto", font: `600 20px/1.15 ${HEAD}`, color: c, whiteSpace: "nowrap" }}>${m.value}</span>`}
               ${m.city && html`<span style=${{ marginLeft: "auto", font: `500 ${s.oneRow ? 12 : 13}px/1 ${BODY}`, color: c, whiteSpace: "nowrap" }}>${m.city}</span>`}
             </div>
-            ${m.role && html`<div style=${{ marginTop: 4, font: `400 ${s.roleSize || 15}px/1.25 ${BODY}`, color: muted }}>${m.role}</div>`}
+            ${m.role && !m.half && html`<div style=${{ marginTop: 4, font: `400 ${s.roleSize || 15}px/1.25 ${BODY}`, color: muted }}>${m.role}</div>`}
+            ${m.half && html`<div style=${{ marginTop: 4, display: "grid", gridTemplateColumns: "1fr 1fr", font: `500 ${Math.min(15, (s.roleSize || 15) - 1)}px/1.3 ${BODY}`, color: "#fff" }}><span>½ ${m.role}</span><span style=${{ textAlign: "right" }}>½ ${m.half.text}</span></div>`}
             ${m.note && html`<div style=${{ marginTop: m.role ? 8 : 5, ...(m.role ? { paddingTop: 8, borderTop: `1px dashed ${c}66` } : {}), font: `500 ${s.oneRow ? 13 : s.roleSize || 15}px/1.3 ${BODY}`, color: c }}>★ ${m.note}</div>`}
           <//>`)}
           ${t.points && html`<${Pop} delay=${70 + i * 8} y=${18} style=${{ marginTop: 10, gridColumn: "1 / -1", padding: "14px 22px 16px", borderRadius: 12, border: `1px dashed ${c}88`, background: `${c}0f` }}>
