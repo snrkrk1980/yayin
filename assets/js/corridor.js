@@ -2025,7 +2025,8 @@ function CTeam({ s, meta, index, total }) {
   });
   // compact:true -> uyeler tek satir (ad, sehir, sag tarafta deger m.value, istege bagli m.tag rozeti); uzun listeler sigar
   const cp = !!s.compact, tight = cp && cols.some((t) => (t.members || []).length > 8 && t.members.some((m) => m.group || m.divider));
-  const lineY = 368, headTop = 392, headH = cp ? 96 : 104, memTop = cp ? headTop + headH + 16 : 512;
+  // lift:true -> sema 24px yukari, alttaki notlara yer acilir
+  const lineY = s.lift ? 353 : 368, headTop = s.lift ? 368 : 392, headH = cp ? 96 : 104, memTop = cp ? headTop + headH + 16 : s.lift ? 488 : 512;
   const grow = useT(14, 30);
   // dotted:true -> kesikli cizgiyle bagli ekip (dogrudan bagli degil): kesikli baglanti ve kesikli cerceve
   const solid = cols.filter((t) => !t.dotted);
@@ -2115,7 +2116,7 @@ function CTeam({ s, meta, index, total }) {
       </div>`;
     })}
     ${s.callout && html`<${Fade} delay=${84} style=${{ position: "absolute", left: s.callout.x, top: s.callout.y, width: s.callout.w, height: s.callout.h, boxSizing: "border-box", padding: "0 20px", borderRadius: 12, border: `1px dashed ${s.callout.color}`, background: `${s.callout.color}12`, display: "flex", alignItems: "center", font: `400 18px/1.35 ${BODY}` }}><span><span style=${{ color: s.callout.color, fontWeight: 600 }}>${s.callout.label} </span>${s.callout.text}</span><//>`}
-    ${s.note && html`<${Fade} delay=${90} style=${{ position: "absolute", left: 120, ...(cp ? { right: 120 } : {}), bottom: 112, font: s.noteRed ? `600 21px/1.4 ${BODY}` : `400 17px/1.4 ${BODY}`, color: s.noteRed ? RED : muted }}>${s.note}<//>`}
+    ${s.note && html`<${Fade} delay=${90} style=${{ position: "absolute", left: 120, ...(cp ? { right: 120 } : {}), bottom: s.lift && cp ? 104 : 112, font: s.noteRed ? `600 21px/1.4 ${BODY}` : `400 17px/1.4 ${BODY}`, color: s.noteRed ? RED : muted }}>${s.note}${[].concat(s.star || []).map((x, i) => html`<div key=${"st" + i} style=${{ marginTop: 6, font: `600 19px/1.4 ${BODY}`, color: "#fff" }}><span style=${{ color: C.amber }}>★ </span>${x}</div>`)}<//>`}
     <${Footer} index=${index} total=${total} title=${meta.title} />
   <//>`;
 }
@@ -2388,6 +2389,40 @@ function VideoCard({ video, left, top, width, height = 112, delay = 60 }) {
 }
 
 // ---------- esit mesafe: s.bars [ustCizgi, altCizgi], s.origin, s.points [{tag, text, color}], s.note ----------
+// ---------- prim plani: s.key {pct,name,text} acarsa s.items [{pct,name,text,color}] odenir; ustte oranli %100 seridi, altta kural s.rule ----------
+function CBonus({ s, meta, index, total }) {
+  const items = s.items || [], K = s.key, rest = 100 - K.pct;
+  const all = [{ ...K, color: K.color || C.green }, ...items];
+  const grow = useT(14, 34), key = useT(52, 16);
+  const pctCard = (it, i, big) => html`<${Pop} key=${it.name} delay=${(big ? 26 : 56) + i * 7} style=${{ ...glass, position: "relative", overflow: "hidden", boxSizing: "border-box", padding: big ? "34px 38px" : "84px 26px 30px", display: "flex", flexDirection: "column", justifyContent: big ? "center" : "flex-start",
+    ...(big ? { border: `2px solid ${it.color}`, background: `${it.color}1c`, boxShadow: `0 0 46px ${it.color}2e` } : {}) }}>
+    <div style=${{ position: "absolute", left: 0, top: 0, right: 0, height: 4, background: it.color }} />
+    <div style=${{ font: `600 ${big ? 132 : 72}px/1 ${HEAD}`, letterSpacing: "-0.04em", color: it.color }}>${it.pct}%</div>
+    <div style=${{ marginTop: big ? 20 : 16, font: `600 ${big ? 40 : 27}px/1.15 ${HEAD}` }}>${it.name}</div>
+    <div style=${{ marginTop: 10, font: `400 ${big ? 23 : 20}px/1.35 ${BODY}`, color: "rgba(255,255,255,.78)" }}>${it.text}</div>
+  <//>`;
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}>
+      <${Head} s=${s} size=${60} max=${1500} />
+      <div style=${{ position: "absolute", left: 0, right: 0, top: 196, height: 62, display: "flex", gap: 5, clipPath: `inset(0 ${(1 - grow) * 100}% 0 0 round 16px)` }}>
+        ${all.map((it, i) => html`<div key=${i} style=${{ flex: `${it.pct} 0 0`, minWidth: 0, background: i ? `${it.color}b8` : it.color, display: "grid", placeItems: "center", font: `700 25px/1 ${HEAD}`, color: "#07131c", whiteSpace: "nowrap" }}>${it.pct}%</div>`)}
+      </div>
+      <div style=${{ position: "absolute", left: 0, right: 0, top: 290, display: "grid", gridTemplateColumns: "500px 84px 1fr", font: `600 19px/1 ${HEAD}`, letterSpacing: ".14em", textTransform: "uppercase" }}>
+        <${Fade} delay=${24} style=${{ color: all[0].color }}>First<//><span />
+        <${Fade} delay=${54} style=${{ color: "rgba(255,255,255,.72)" }}>Then the other ${rest}%<//>
+      </div>
+      <div style=${{ position: "absolute", left: 0, right: 0, top: 326, bottom: 104, display: "grid", gridTemplateColumns: "500px 84px 1fr" }}>
+        ${pctCard(all[0], 0, true)}
+        <div style=${{ display: "grid", placeItems: "center", opacity: key }}>
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke=${all[0].color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+        </div>
+        <div style=${{ display: "grid", gridTemplateColumns: `repeat(${items.length}, 1fr)`, gap: 18 }}>${items.map((it, i) => pctCard(it, i))}</div>
+      </div>
+      <${Fade} delay=${92} style=${{ position: "absolute", left: 0, right: 0, bottom: 0, height: 76, boxSizing: "border-box", padding: "0 28px", display: "flex", alignItems: "center", borderRadius: 16, border: `1.5px solid ${RED}`, background: `${RED}1a`, font: `600 27px/1.2 ${HEAD}` }}>${s.rule}<//>
+    </div>
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
 function CEqual({ s, meta, index, total }) {
   const bars = s.bars || [], pts = s.points || [];
   const BL = 640, BH = 58, X = 120, Y1 = 400, Y2 = 540;
@@ -2425,5 +2460,5 @@ registerSlideTypes({
   "c-cover": CCover, "c-map": CMap, "c-skyline": CSkyline, "c-section": CSection, "c-flow": CFlow,
   "c-tr-map": CTrMap, "c-race": CRace, "c-strip": CStrip, "c-funnel": CFunnel, "c-gauges": CGauges,
   "c-orbit": COrbit, "c-summary": CSummary, "c-real": CReal, "c-duo": CDuo, "c-rally": CRally, "c-ranked": CRanked, "c-partner-map": CPartnerMap, "c-finale": CFinale, "c-plays": CPlays, "c-road": CRoad, "c-country": CCountry, "c-stairs": CStairs,
-  "c-bubbles": CBubbles, "c-heat": CHeat, "c-priorities": CPriorities, "c-cards": CCards, "c-gap": CGap, "c-region": CRegion, "c-org": COrg, "c-roadmap": CRoadmap, "c-team": CTeam, "c-roles": CRoles, "c-scorecard": CScorecard, "c-pipeline": CPipeline, "c-equal": CEqual,
+  "c-bonus": CBonus, "c-bubbles": CBubbles, "c-heat": CHeat, "c-priorities": CPriorities, "c-cards": CCards, "c-gap": CGap, "c-region": CRegion, "c-org": COrg, "c-roadmap": CRoadmap, "c-team": CTeam, "c-roles": CRoles, "c-scorecard": CScorecard, "c-pipeline": CPipeline, "c-equal": CEqual,
 });
