@@ -1519,7 +1519,7 @@ function CPriorities({ s, meta, index, total }) {
             <div style=${{ font: `600 56px/1 ${HEAD}`, ...gradText(`linear-gradient(120deg, ${C.green}, ${C.teal})`) }}>${String(i + 1).padStart(2, "0")}</div>
             <div style=${{ marginTop: 14, font: `600 ${s.big ? 38 : many ? 25 : 29}px/1.12 ${HEAD}`, letterSpacing: "-0.02em" }}>${p.title}</div>
             ${p.sub && html`<div style=${{ marginTop: 10, font: `500 22px/1.35 ${BODY}`, color: C.green }}>${p.sub}</div>`}
-            ${(p.points || []).map((x, k) => x.head ? html`<div key=${k} style=${{ marginTop: k ? 24 : 20, paddingTop: 14, borderTop: "1px solid rgba(0,228,135,.35)", display: "flex", alignItems: "baseline", gap: 12 }}>
+            ${(p.points || []).map((x, k) => x.head ? html`<div key=${k} style=${{ marginTop: p.snug ? 15 : k ? 24 : 20, paddingTop: p.snug ? 11 : 14, borderTop: "1px solid rgba(0,228,135,.35)", display: "flex", alignItems: "baseline", gap: 12 }}>
               <span style=${{ flex: 1, font: `600 28px/1.15 ${HEAD}` }}>${x.head}</span><span style=${{ font: `600 32px/1 ${HEAD}`, color: x.color || C.green }}>${x.value}</span></div>` : html`<div key=${k} style=${{ marginTop: p.dense ? 10 : s.big ? (asks.length ? 11 : 18) : many ? 9 : 12, font: `400 ${p.dense ? 22 : s.big ? (asks.length ? 21 : 23) : many ? 17 : 19}px/${p.dense ? 1.3 : 1.4} ${BODY}`, color: s.big ? "rgba(255,255,255,.88)" : "rgba(255,255,255,.75)", display: "flex", gap: 10 }}>
               <span style=${{ color: C.green }}>›</span>${Array.isArray(x) ? html`<span style=${{ flex: 1 }}>${x[0]}</span><span style=${{ width: p.ownerW || 100, textAlign: p.ownerRight ? "right" : "left", flexShrink: 0, font: `600 ${p.dense ? 21 : 22}px/1.3 ${HEAD}`, color: C.teal }}>${x[1]}</span>` : html`<span>${x}</span>`}</div>`)}
           </div>
@@ -2423,6 +2423,61 @@ function CBonus({ s, meta, index, total }) {
     <${Footer} index=${index} total=${total} title=${meta.title} />
   <//>`;
 }
+// partner limitleri: iki panel, her satir ad + vade + cubuk + tutar (value yoksa pill yazisi)
+function CLimits({ s, meta, index, total }) {
+  const groups = s.groups || [];
+  const max = Math.max(...groups.flatMap((g) => g.items.map((x) => x.value || 0)), 1);
+  const p = useT(30, 40);
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}>
+      <${Head} s=${s} size=${60} max=${1500} />
+      <div style=${{ position: "absolute", left: 0, right: 0, top: 200, bottom: 100, display: "grid", gridTemplateColumns: `repeat(${groups.length}, 1fr)`, gap: 28 }}>
+        ${groups.map((g, i) => html`<${Pop} key=${i} delay=${14 + i * 10} style=${{ ...glass, position: "relative", overflow: "hidden", boxSizing: "border-box", padding: "30px 36px 22px", display: "flex", flexDirection: "column" }}>
+          <div style=${{ position: "absolute", left: 0, top: 0, right: 0, height: 4, background: g.color }} />
+          <div style=${{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+            <span style=${{ font: `600 36px/1.1 ${HEAD}`, color: g.color }}>${g.name}</span>
+            <span style=${{ font: `500 21px/1 ${BODY}`, color: muted }}>${g.sub}</span>
+          </div>
+          <div style=${{ flex: 1, marginTop: 14, display: "flex", flexDirection: "column" }}>
+            ${g.items.map((x, k) => html`<div key=${k} style=${{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "center", borderTop: k ? "1px solid rgba(255,255,255,.1)" : "none" }}>
+              <div style=${{ display: "flex", alignItems: "center", gap: 14 }}>
+                <span style=${{ font: `600 27px/1 ${HEAD}` }}>${x.name}</span>
+                ${x.term && html`<span style=${{ padding: "6px 12px", borderRadius: 99, font: `600 17px/1 ${BODY}`, color: x.hl ? "#07131c" : "rgba(255,255,255,.8)", background: x.hl ? C.amber : "rgba(255,255,255,.1)" }}>${x.term}</span>`}
+                <span style=${{ marginLeft: "auto", font: `600 ${x.value ? 32 : 25}px/1 ${HEAD}`, color: x.value ? "#fff" : C.amber }}>${x.show}</span>
+              </div>
+              ${x.value && html`<div style=${{ marginTop: 11, height: 8, borderRadius: 8, background: "rgba(255,255,255,.08)" }}><div style=${{ width: `${(x.value / max) * 100 * p}%`, height: "100%", borderRadius: 8, background: g.color }} /></div>`}
+            </div>`)}
+          </div>
+        <//>`)}
+      </div>
+      <${Fade} delay=${70} style=${{ position: "absolute", left: 0, right: 0, bottom: 0, height: 72, boxSizing: "border-box", padding: "0 26px", display: "flex", alignItems: "center", borderRadius: 14, border: `1px solid ${C.amber}66`, background: "rgba(255,181,71,.07)", font: `500 23px/1.3 ${BODY}` }}>${s.note}<//>
+    </div>
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+// surec: ustte adimlar, altta iki serit; both = iki partner tipi icin ortak hucre
+function CLanes({ s, meta, index, total }) {
+  const st = s.steps || [], lanes = s.lanes || [];
+  const line = useT(12, 50);
+  const cell = (text, color, key, area, delay, shared) => html`<${Pop} key=${key} delay=${delay} y=${18} style=${{ ...glass, ...area, borderRadius: 18, boxSizing: "border-box", padding: "12px 20px", display: "flex", alignItems: "center", border: `1.5px solid ${color}${shared ? "44" : "99"}`, background: `${color}${shared ? "0d" : "1a"}`, font: `500 22px/1.34 ${BODY}` }}><span>${text}</span><//>`;
+  return html`<${Frame} dark=${true}>
+    <div style=${pad}>
+      <${Head} s=${s} size=${60} max=${1500} />
+      <div style=${{ position: "absolute", left: 0, right: 0, top: 200, bottom: 100, display: "grid", gridTemplateColumns: `170px repeat(${st.length}, 1fr)`, gridTemplateRows: "112px minmax(0,1fr) minmax(0,1fr)", gap: 14 }}>
+        <div style=${{ gridColumn: `2 / span ${st.length}`, gridRow: 1, alignSelf: "start", marginTop: 27, height: 3, width: `${line * 100}%`, background: `linear-gradient(90deg, ${C.green}, ${C.teal})`, opacity: 0.6 }} />
+        ${st.map((x, i) => html`<${Pop} key=${"h" + i} delay=${14 + i * 8} style=${{ gridColumn: i + 2, gridRow: 1 }}>
+          <div style=${{ width: 56, height: 56, borderRadius: "50%", display: "grid", placeItems: "center", font: `700 26px/1 ${HEAD}`, color: "#07131c", background: C.green, boxShadow: `0 0 26px ${C.green}66` }}>${i + 1}</div>
+          <div style=${{ marginTop: 16, font: `600 28px/1.1 ${HEAD}` }}>${x.title}</div>
+        <//>`)}
+        ${lanes.map((l, r) => html`<${Fade} key=${"l" + r} delay=${20} style=${{ gridColumn: 1, gridRow: r + 2, display: "flex", alignItems: "center", font: `600 28px/1.15 ${HEAD}`, color: l.color }}>${l.name}<//>`)}
+        ${st.map((x, i) => x.both ? cell(x.both, "#FFFFFF", "b" + i, { gridColumn: i + 2, gridRow: "2 / span 2" }, 26 + i * 8, true)
+          : lanes.map((l, r) => cell(x.lanes[r], l.color, i + "-" + r, { gridColumn: i + 2, gridRow: r + 2 }, 26 + i * 8 + r * 5)))}
+      </div>
+      <${Fade} delay=${76} style=${{ position: "absolute", left: 0, right: 0, bottom: 0, height: 72, boxSizing: "border-box", padding: "0 26px", display: "flex", alignItems: "center", borderRadius: 14, border: `1px solid ${C.amber}66`, background: "rgba(255,181,71,.07)", font: `500 23px/1.3 ${BODY}` }}>${s.note}<//>
+    </div>
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
 function CEqual({ s, meta, index, total }) {
   const bars = s.bars || [], pts = s.points || [];
   const BL = 640, BH = 58, X = 120, Y1 = 400, Y2 = 540;
@@ -2460,5 +2515,5 @@ registerSlideTypes({
   "c-cover": CCover, "c-map": CMap, "c-skyline": CSkyline, "c-section": CSection, "c-flow": CFlow,
   "c-tr-map": CTrMap, "c-race": CRace, "c-strip": CStrip, "c-funnel": CFunnel, "c-gauges": CGauges,
   "c-orbit": COrbit, "c-summary": CSummary, "c-real": CReal, "c-duo": CDuo, "c-rally": CRally, "c-ranked": CRanked, "c-partner-map": CPartnerMap, "c-finale": CFinale, "c-plays": CPlays, "c-road": CRoad, "c-country": CCountry, "c-stairs": CStairs,
-  "c-bonus": CBonus, "c-bubbles": CBubbles, "c-heat": CHeat, "c-priorities": CPriorities, "c-cards": CCards, "c-gap": CGap, "c-region": CRegion, "c-org": COrg, "c-roadmap": CRoadmap, "c-team": CTeam, "c-roles": CRoles, "c-scorecard": CScorecard, "c-pipeline": CPipeline, "c-equal": CEqual,
+  "c-bonus": CBonus, "c-limits": CLimits, "c-lanes": CLanes, "c-bubbles": CBubbles, "c-heat": CHeat, "c-priorities": CPriorities, "c-cards": CCards, "c-gap": CGap, "c-region": CRegion, "c-org": COrg, "c-roadmap": CRoadmap, "c-team": CTeam, "c-roles": CRoles, "c-scorecard": CScorecard, "c-pipeline": CPipeline, "c-equal": CEqual,
 });
