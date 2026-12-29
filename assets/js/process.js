@@ -337,6 +337,7 @@ function PWeek({ s, meta, index, total }) {
   return html`<${Frame} dark=${true}>
     <div style=${{ position: "absolute", inset: 0, background: "rgba(5,8,16,.8)" }} />
     <div data-body style=${{ ...PAD, top: 84 }}>
+      ${s.soru && html`<${Soru} />`}
       <${Kicker} text=${s.kicker} delay=${2} />
       <${RiseText} text=${s.title} delay=${6} stagger=${2} gradientWords=${s.gradientWords || 0} style=${{ marginTop: 22, font: `600 68px/1.04 ${HEAD}`, letterSpacing: "-0.04em" }} />
       <div style=${{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-evenly" }}>
@@ -442,19 +443,23 @@ function PAttend(props) {
 }
 // ---------- p-matrix: kim neden sorumlu. cols: [{ name, sub }], rows: [{ name, cells: [{ text, mark, color } | null] }] ----------
 function PMatrix(props) {
-  const { s } = props, cols = { display: "grid", gridTemplateColumns: `270px repeat(${s.cols.length}, minmax(0,1fr))`, columnGap: 12 };
+  const { s } = props, cols = { display: "grid", gridTemplateColumns: `270px repeat(${s.cols.length}, minmax(0,1fr))`, columnGap: 12 }, sik = s.rows.length > 9, cok = s.rows.length > 10;
   return html`<${Sheet} ...${props}>
-    <div style=${{ display: "grid", gap: 7 }}>
+    <div style=${{ display: "grid", gap: cok ? 4 : 7 }}>
       <${Fade} delay=${12} style=${{ ...cols, paddingBottom: 4 }}>
         <span />${s.cols.map((c, i) => html`<div key=${i} style=${{ display: "flex", gap: 16, alignItems: "baseline", borderBottom: "2px solid rgba(255,255,255,.35)", padding: "0 4px 8px" }}>
           <span style=${{ font: `600 29px/1.1 ${HEAD}`, letterSpacing: "-0.03em", color: C.white }}>${c.name}</span>
           <span style=${{ font: `400 21px/1.2 ${BODY}`, color: "rgba(255,255,255,.7)" }}>${c.sub}</span></div>`)}
       <//>
-      ${s.rows.map((r, i) => html`<${Pop} key=${i} delay=${16 + i * 4} style=${{ ...cols, minHeight: 66 }}>
+      ${s.rows.map((r, i) => html`<${Pop} key=${i} delay=${16 + i * 4} style=${{ ...cols, minHeight: cok ? 54 : sik ? 59 : 66 }}>
         <div style=${{ display: "flex", alignItems: "center", font: `600 24px/1.15 ${HEAD}`, letterSpacing: "-0.02em", color: C.white }}>${r.name}</div>
-        ${r.cells.map((c, k) => c ? html`<div key=${k} data-fit style=${{ background: `linear-gradient(90deg, ${c.color}2e, ${c.color}12), rgba(16,21,31,.94)`, border: `1px solid ${c.color}70`, borderRadius: 12, padding: "5px 16px", display: "flex", gap: 16, alignItems: "center" }}>
+        ${r.wide && html`<div data-fit style=${{ gridColumn: "2 / -1", background: `linear-gradient(90deg, ${r.wide.color}2e, ${r.wide.color}12), rgba(16,21,31,.94)`, border: `1px solid ${r.wide.color}70`, borderRadius: 12, padding: sik ? "2px 16px" : "5px 16px", display: "flex", gap: 16, alignItems: "center" }}>
+          <span style=${{ width: 122, flexShrink: 0, font: `600 19px/1.15 ${BODY}`, color: r.wide.color }}>${r.wide.mark}</span>
+          <span style=${{ flexShrink: 0, font: `600 21px/1.2 ${HEAD}`, color: C.white }}>${r.wide.who}</span>
+          <span style=${{ font: `400 ${cok ? "19.5px/1.2" : "20.5px/1.3"} ${BODY}`, color: "rgba(255,255,255,.92)" }}><${Rich} text=${r.wide.text} /></span></div>`}
+        ${(r.cells || []).map((c, k) => c ? html`<div key=${k} data-fit style=${{ background: `linear-gradient(90deg, ${c.color}2e, ${c.color}12), rgba(16,21,31,.94)`, border: `1px solid ${c.color}70`, borderRadius: 12, padding: sik ? "2px 16px" : "5px 16px", display: "flex", gap: 16, alignItems: "center" }}>
           <span style=${{ width: 122, flexShrink: 0, font: `600 19px/1.15 ${BODY}`, color: c.color }}>${c.mark}</span>
-          <span style=${{ font: `400 20.5px/1.3 ${BODY}`, color: "rgba(255,255,255,.92)" }}><${Rich} text=${c.text} /></span></div>`
+          <span style=${{ font: `400 ${cok ? "19.5px/1.2" : "20.5px/1.3"} ${BODY}`, color: "rgba(255,255,255,.92)" }}><${Rich} text=${c.text} /></span></div>`
           : html`<div key=${k} style=${{ border: "1px solid rgba(255,255,255,.1)", borderRadius: 12, display: "flex", alignItems: "center", padding: "0 16px", color: "rgba(255,255,255,.35)", fontSize: 22 }}>–</div>`)}
       <//>`)}
     </div>
@@ -623,6 +628,26 @@ function TopBlock({ s, tight }) {
 }
 // steps[].join: "or" / "or both" = secenek, "" = ok yok (ayri surec); steps[].n: kutudaki numara (yoksa sirayla), steps[].plain: numarasiz
 // stack: true = her donem (spans) kendi sirasinda, alt alta: iki ayri surec. final: { n, who, do, color, after: [{ label, text }] } = iki siranin da ardindan gelen ortak kutu
+// steps[].alt: true = AYRI YOL: onceki kutunun yanina degil ALTINA gelir, her yola kendi oku gider (yan yana "or" kullanilmaz). way = yolun adi
+const wayCols = (steps) => { const g = []; steps.forEach((x, i) => { if (x.alt && g.length) g[g.length - 1].push(i); else g.push([i]); }); return g; };
+function Fork({ from, to, colors, delay }) {
+  const p = useSpring(delay, { damping: 200 }), n = Math.max(from, to), ys = Array.from({ length: n }, (_, i) => ((i + 0.5) * 100) / n);
+  const head = (y, c, k) => html`<svg key=${k} width="16" height="24" viewBox="0 0 16 24" style=${{ position: "absolute", right: 0, top: `${y}%`, transform: "translateY(-50%)", opacity: p }}><path d="M3 2 L13 12 L3 22" fill="none" stroke=${c} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /></svg>`;
+  return html`<div style=${{ position: "relative", width: 66, flexShrink: 0, alignSelf: "stretch" }}>
+    <svg width="66" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style=${{ position: "absolute", inset: 0, height: "100%", overflow: "visible", opacity: p }}>
+      ${ys.map((y, i) => html`<path key=${i} d=${to > 1 ? `M4 50 C55 50 40 ${y} 94 ${y}` : `M4 ${y} C60 ${y} 45 50 94 50`} fill="none" stroke=${colors[i] || colors[0]} strokeWidth="3.5" vectorEffect="non-scaling-stroke" />`)}</svg>
+    ${to > 1 ? ys.map((y, i) => head(y, colors[i] || colors[0], i)) : head(50, colors[0], 0)}
+  </div>`;
+}
+function WayStack({ list, nums, f, delay, split }) {
+  return html`<div style=${{ display: "grid", gridAutoRows: "1fr", gap: 20, height: "100%" }}>${list.map((x, i) => html`<${Pop} key=${i} delay=${delay + i * 8} style=${{ display: "grid" }}>
+    <div data-fit style=${{ background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.14)", borderTop: `5px solid ${x.color}`, borderRadius: 18, padding: "13px 18px 14px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+      <div style=${{ display: "flex", alignItems: "center", gap: 13 }}>
+        ${nums[i] != null && html`<span style=${{ width: 42, height: 42, flexShrink: 0, borderRadius: "50%", display: "grid", placeItems: "center", background: x.color, color: "#04060C", font: `600 23px/1 ${HEAD}` }}>${nums[i]}</span>`}
+        <div style=${{ font: `600 ${f + 1}px/1.15 ${HEAD}`, letterSpacing: "-0.02em", color: C.white }}>${x.way && html`<span style=${{ color: x.color, marginRight: 14, display: split ? "block" : "inline" }}>${x.way}</span>`}${x.who}</div></div>
+      <div style=${{ marginTop: 8, font: `400 ${f}px/1.32 ${BODY}`, color: "rgba(255,255,255,.86)" }}><${Rich} text=${x.do} /></div>
+    </div><//>`)}</div>`;
+}
 function StackCard({ x, n, f, low, children }) {
   return html`<div data-fit style=${{ position: "relative", minHeight: low ? 124 : 176, background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.14)", borderTop: `5px solid ${x.color}`, borderRadius: 18, padding: low ? "23px 14px 9px" : n == null ? "18px 18px 15px" : "27px 15px 13px" }}>
     ${n != null && html`<span style=${{ position: "absolute", top: -23, left: 15, width: 42, height: 42, borderRadius: "50%", display: "grid", placeItems: "center", background: x.color, color: "#04060C", font: `600 23px/1 ${HEAD}` }}>${n}</span>`}
@@ -632,19 +657,20 @@ function StackCard({ x, n, f, low, children }) {
 }
 function StackRows({ s, nums }) {
   let at = 0;
-  const low = s.spans.length > 2, most = Math.max(...s.spans.map((x) => x.count)), F = s.final, wide = most < 3 && !F, f = wide ? (low ? 23.5 : 26) : low ? 19 : F ? 21 : 22;
+  const low = s.spans.length > 2, colsOf = (a, b) => wayCols(s.steps.slice(a, b)), counts = s.spans.map((x, i) => { const a = s.spans.slice(0, i).reduce((q, z) => q + z.count, 0); return colsOf(a, a + x.count).length; }), most = Math.max(...counts), F = s.final, wide = most < 3 && !F, f = wide ? (low ? 23.5 : 26) : low ? 19 : F ? 21 : 22;
   return html`<div style=${{ display: "flex", gap: 7, alignItems: "stretch" }}>
-    <div style=${{ flex: 1, minWidth: 0, display: "grid", gap: low ? 34 : 42 }}>
+    <div style=${{ flex: 1, minWidth: 0, display: "grid", gap: low ? 34 : 36 }}>
       ${s.spans.map((r, k) => { const from = at; at += r.count; return html`<div key=${k} style=${{ display: "flex", gap: 14, alignItems: "stretch" }}>
         <${Pop} delay=${20 + k * 26} x=${-24} y=${0} style=${{ width: wide ? 260 : F || low ? 188 : 236, flexShrink: 0, alignSelf: "center" }}>
           <div style=${{ font: `600 ${low ? 28 : F ? 31 : 34}px/1.08 ${HEAD}`, letterSpacing: "-0.03em", color: r.color }}>${r.name}</div>
           <div style=${{ marginTop: 8, font: `400 20px/1.32 ${BODY}`, color: "rgba(255,255,255,.8)" }}>${r.text}</div><//>
         <div style=${{ flex: 1, minWidth: 0, display: "flex", alignItems: "stretch", gap: F ? 4 : 7 }}>
-          ${s.steps.slice(from, at).map((x, i) => html`<${React.Fragment} key=${i}>
-            ${i > 0 && (x.join ? html`<${Fade} delay=${22 + (from + i) * 7} style=${{ alignSelf: "center", width: 62, flexShrink: 0, textAlign: "center", font: `600 ${x.join.length > 3 ? 20 : 25}px/1.1 ${HEAD}`, color: x.color }}>${x.join}<//>` : html`<${StepArrow} color=${x.color} delay=${22 + (from + i) * 7} />`)}
-            <${Pop} delay=${24 + (from + i) * 7} style=${{ flex: "1 1 0", minWidth: 0, display: "grid" }}><${StackCard} x=${x} n=${nums[from + i]} f=${f} low=${low} /><//>
-          <//>`)}
-          ${Array.from({ length: most - r.count }, (_, i) => html`<${React.Fragment} key=${"b" + i}><div style=${{ visibility: "hidden", display: "flex" }}><${StepArrow} color=${r.color} delay=${0} /></div><div style=${{ flex: "1 1 0", minWidth: 0 }} /><//>`)}
+          ${colsOf(from, at).map((g, i, all) => { const x = s.steps[from + g[0]], prev = i ? all[i - 1].length : 1, d = 22 + (from + g[0]) * 7, m = g.length > 1 ? most - all.length + 1 : 1; return html`<${React.Fragment} key=${i}>
+            ${(i > 0 || g.length > 1) && (g.length > 1 || prev > 1 ? html`<${Fork} from=${prev} to=${g.length} colors=${(g.length > 1 ? g : all[i - 1]).map((q) => s.steps[from + q].color)} delay=${d} />` : html`<${StepArrow} color=${x.color} delay=${d} />`)}
+            ${g.length > 1 ? html`<div style=${{ flex: `${m} 1 ${(m - 1) * 48}px`, minWidth: 0 }}><${WayStack} list=${g.map((q) => s.steps[from + q])} nums=${g.map((q) => nums[from + q])} f=${wide ? 24 : 21.5} delay=${d + 4} /></div>`
+              : html`<${Pop} delay=${d + 2} style=${{ flex: "1 1 0", minWidth: 0, display: "grid" }}><${StackCard} x=${x} n=${nums[from + g[0]]} f=${f} low=${low} /><//>`}
+          <//>`; })}
+          ${!s.steps.slice(from, at).some((x) => x.alt) && Array.from({ length: most - counts[k] }, (_, i) => html`<${React.Fragment} key=${"b" + i}><div style=${{ visibility: "hidden", display: "flex" }}><${StepArrow} color=${r.color} delay=${0} /></div><div style=${{ flex: "1 1 0", minWidth: 0 }} /><//>`)}
           ${F && html`<${StepArrow} color=${r.color} delay=${22 + at * 7} />`}
         </div></div>`; })}
     </div>
@@ -657,10 +683,10 @@ function StackRows({ s, nums }) {
 function FanRows({ s, nums }) {
   const R = s.spans.length, st = s.steps.slice(0, R), sh = s.steps.slice(R);
   return html`<div style=${{ display: "flex", alignItems: "stretch", gap: 7, minHeight: 440 }}>
-    <div style=${{ width: 560, flexShrink: 0, display: "grid", gridAutoRows: "1fr", gap: 20 }}>
+    <div style=${{ width: R === 1 ? 380 : 560, flexShrink: 0, display: "grid", gridAutoRows: "1fr", gap: 20 }}>
       ${st.map((x, i) => html`<${Pop} key=${i} delay=${22 + i * 9} x=${-24} y=${0} style=${{ display: "grid" }}><div data-fit style=${{ display: "flex", gap: 18, alignItems: "center", background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.14)", borderLeft: `6px solid ${x.color}`, borderRadius: 18, padding: "14px 18px" }}>
         <span style=${{ width: 46, height: 46, flexShrink: 0, borderRadius: "50%", display: "grid", placeItems: "center", background: x.color, color: "#04060C", font: `600 25px/1 ${HEAD}` }}>${nums[i]}</span>
-        <div style=${{ minWidth: 0 }}><div style=${{ font: `600 24px/1.15 ${HEAD}`, letterSpacing: "-0.03em", color: C.white }}><span style=${{ color: x.color, marginRight: 12 }}>${s.spans[i].name}</span>${x.who}</div>
+        <div style=${{ minWidth: 0 }}><div style=${{ font: `600 24px/1.15 ${HEAD}`, letterSpacing: "-0.03em", color: C.white }}>${s.spans[i].name && html`<span style=${{ color: x.color, marginRight: 12 }}>${s.spans[i].name}</span>`}${x.who}</div>
           <div style=${{ marginTop: 7, font: `400 21.5px/1.32 ${BODY}`, color: "rgba(255,255,255,.86)" }}><${Rich} text=${x.do} /></div></div></div><//>`)}
     </div>
     <${Fade} delay=${50} style=${{ width: 62, flexShrink: 0, display: "grid" }}><svg width="62" height="100%" viewBox="0 0 100 300" preserveAspectRatio="none" style=${{ overflow: "visible", height: "100%" }}>
@@ -670,34 +696,56 @@ function FanRows({ s, nums }) {
         ${(x.after || []).map((q, j) => html`<div key=${j} style=${{ marginTop: 12, borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 10, font: `400 22px/1.3 ${BODY}`, color: "rgba(255,255,255,.86)" }}><div style=${{ font: `600 23px/1.2 ${HEAD}`, color: x.color }}>${q.label}</div><${Rich} text=${q.text} /></div>`)}<//><//><//>`)}
   </div>`;
 }
+// Sonra bakilacak sayfa: sag ustte soru isareti (s.soru)
+const Soru = () => html`<div style=${{ position: "absolute", right: 0, top: 0, width: 92, height: 92, borderRadius: 46, display: "grid", placeItems: "center", background: "#FFB547", color: "#05070D", font: `700 60px/1 ${HEAD}` }}>?</div>`;
+
+// Yalniz gerekirse yapilan adim (steps[].skip = "gerekmezse" yazisi): kutu kisa, altindan bir ok dogrudan sonraki kutuya gider
+const SKIP = "70%";
+function SkipStep({ x, n, delay, pad, whoF, doF }) {
+  return html`<div style=${{ flex: "1.5 1 0", minWidth: 0, position: "relative" }}>
+    <${Pop} delay=${delay} style=${{ height: SKIP, display: "grid" }}><div data-fit style=${{ position: "relative", background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.14)", borderTop: `5px solid ${x.color}`, borderRadius: 18, padding: `27px ${pad}px 8px` }}>
+      <span style=${{ position: "absolute", top: -25, left: pad, width: 46, height: 46, borderRadius: "50%", display: "grid", placeItems: "center", background: x.color, color: "#04060C", font: `600 25px/1 ${HEAD}` }}>${n}</span>
+      <div style=${{ font: `600 ${whoF - 1}px/1.15 ${HEAD}`, letterSpacing: "-0.02em", color: x.color }}>${x.way}</div>
+      <div style=${{ marginTop: 3, font: `600 ${whoF}px/1.15 ${HEAD}`, letterSpacing: "-0.02em", color: C.white }}>${x.who}</div>
+      <div style=${{ marginTop: 6, font: `400 ${doF}px/1.3 ${BODY}`, color: "rgba(255,255,255,.86)" }}><${Rich} text=${x.do} /></div></div><//>
+    <${Fade} delay=${delay + 8} style=${{ position: "absolute", left: -38, right: -38, bottom: "6%" }}>
+      <div style=${{ textAlign: "center", marginBottom: 7, font: `600 ${whoF - 1}px/1.1 ${HEAD}`, color: C.amber }}>${x.skip}</div>
+      <div style=${{ position: "relative", height: 24 }}><div style=${{ position: "absolute", left: 0, right: 5, top: 10, height: 3.5, background: C.amber }} />
+        <svg width="16" height="24" viewBox="0 0 16 24" style=${{ position: "absolute", right: 0, top: 0 }}><path d="M3 2 L13 12 L3 22" fill="none" stroke=${C.amber} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /></svg></div><//>
+  </div>`;
+}
 function PLine({ s, meta, index, total }) {
-  const timed = s.steps.some((x) => x.time), k = s.steps.length, gap = k > 7 ? 40 : 48, foots = s.foots || [];
+  const cols = wayCols(s.steps), wt = (g) => (g.length > 1 ? (cols.length > 4 ? 1.75 : 1.6) : s.steps[g[0]].skip ? 1.5 : 1), forks = cols.map((g, i) => (i ? g.length > 1 || cols[i - 1].length > 1 : false)), timed = s.steps.some((x) => x.time), k = cols.length, gap = k > 7 ? 40 : 48, foots = s.foots || [];
   const pad = k > 7 ? 13 : 17, whoF = k > 7 ? 20.5 : k > 6 ? 22 : k > 5 ? 23 : 25, doF = k > 7 ? 20 : k > 6 ? 21 : k > 5 ? 22.5 : k > 4 ? 23.5 : 25;
-  const whoH = Math.max(...s.steps.map((x) => wrapLines(x.who, ((1680 - gap * (k - 1)) / k - 2 * pad) / (whoF * 0.54)))) * whoF * 1.13;
+  const unit = (1680 - gap * (k - 1) - 32 * forks.filter(Boolean).length) / cols.reduce((a, g) => a + wt(g), 0);
+  const whoH = Math.max(...cols.filter((g) => g.length < 2 && !s.steps[g[0]].skip).map((g) => wrapLines(s.steps[g[0]].who, (unit - 2 * pad) / (whoF * 0.54)))) * whoF * 1.13;
+  const spanCols = (i) => { const a = s.spans.slice(0, i).reduce((q, z) => q + z.count, 0), l = cols.map((g, c) => [g, c]).filter(([g]) => g[0] >= a && g[0] < a + s.spans[i].count); return { w: l.reduce((q, [g]) => q + wt(g), 0), b: (l.length - 1) * gap + l.slice(1).filter(([, c]) => forks[c]).length * 32 }; };
   let num = 0;
-  const nums = s.steps.map((x) => (x.plain ? null : (num = x.n || num + 1)));
+  const nums = s.steps.map((x) => (x.plain ? null : x.alt ? num : (num = x.n || num + 1)));
   return html`<${Frame} dark=${true}>
     <div style=${{ position: "absolute", inset: 0, background: "rgba(5,8,16,.8)" }} />
     <div data-body style=${{ ...PAD, top: 84 }}>
+      ${s.soru && html`<${Soru} />`}
       <${Kicker} text=${s.kicker} delay=${2} />
-      <${RiseText} text=${s.title} delay=${6} stagger=${2} gradientWords=${0} style=${{ marginTop: 22, font: `600 ${s.strip ? 60 : 64}px/1.04 ${HEAD}`, letterSpacing: "-0.04em" }} />
+      <${RiseText} text=${s.title} delay=${6} stagger=${2} gradientWords=${0} style=${{ marginTop: s.strip ? 14 : 22, font: `600 ${s.strip ? 60 : 64}px/1.04 ${HEAD}`, letterSpacing: "-0.04em" }} />
       <${TopBlock} s=${s} tight=${!!s.strip || (s.stack && s.spans.length > 2)} />
       <div style=${{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: s.stack ? 42 : s.spans ? 34 : 30 }}>${s.fan ? html`<${FanRows} s=${s} nums=${nums} />` : s.stack ? html`<${StackRows} s=${s} nums=${nums} />` : html`
         ${s.spans && html`<${Fade} delay=${22} style=${{ display: "flex", gap }}>
-          ${s.spans.map((x, i) => html`<div key=${i} style=${{ flex: `${x.count} 1 ${(x.count - 1) * gap}px`, minWidth: 0, borderBottom: `3px solid ${x.color}`, paddingBottom: 8, display: "flex", gap: 14, alignItems: "baseline", whiteSpace: "nowrap" }}>
+          ${s.spans.map((x, i) => html`<div key=${i} style=${{ flex: `${spanCols(i).w} 1 ${spanCols(i).b}px`, minWidth: 0, borderBottom: `3px solid ${x.color}`, paddingBottom: 8, display: "flex", gap: 14, alignItems: "baseline", whiteSpace: "nowrap" }}>
             <span style=${{ font: `600 28px/1.1 ${HEAD}`, letterSpacing: "-0.02em", color: x.color }}>${x.name}</span><span style=${{ font: `400 21px/1.2 ${BODY}`, color: "rgba(255,255,255,.8)" }}>${x.text}</span></div>`)}
         <//>`}
         <div style=${{ display: "flex", alignItems: "stretch", gap: (gap - 34) / 2 }}>
-          ${s.steps.map((x, i) => html`<${React.Fragment} key=${i}>
-            ${i > 0 && (x.join === undefined ? html`<${StepArrow} color=${x.color} delay=${22 + i * 7} />` : html`<${Fade} delay=${22 + i * 7} style=${{ alignSelf: "center", width: 48, margin: "0 -7px", flexShrink: 0, textAlign: "center", font: `600 ${x.join.length > 3 ? 18 : 22}px/1.1 ${HEAD}`, color: x.color }}>${x.join}<//>`)}
-            <${Pop} delay=${24 + i * 7} style=${{ flex: "1 1 0", minWidth: 0, display: "grid" }}>
-              <div data-fit style=${{ position: "relative", minHeight: s.strip ? 0 : s.spans ? 270 : 300, background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.14)", borderTop: `5px solid ${x.color}`, borderRadius: 18, padding: `${x.plain ? 22 : 31}px ${pad}px 16px` }}>
+          ${cols.map((g, c) => { const i = g[0], x = s.steps[i]; return html`<${React.Fragment} key=${i}>
+            ${c > 0 && (forks[c] ? html`<${Fork} from=${cols[c - 1].length} to=${g.length} colors=${(g.length > 1 ? g : cols[c - 1]).map((q) => s.steps[q].color)} delay=${22 + i * 7} />` : x.skip || s.steps[i - 1].skip ? html`<div style=${{ display: "flex", alignSelf: "stretch", flexShrink: 0 }}><div style=${{ height: SKIP, display: "flex", alignItems: "center" }}><${StepArrow} color=${x.color} delay=${22 + i * 7} /></div></div>` : html`<${StepArrow} color=${x.color} delay=${22 + i * 7} />`)}
+            ${x.skip ? html`<${SkipStep} x=${x} n=${nums[i]} delay=${24 + i * 7} pad=${pad} whoF=${whoF} doF=${doF} />` : g.length > 1 ? html`<div style=${{ flex: `${wt(g)} 1 0`, minWidth: 0 }}><${WayStack} list=${g.map((q) => s.steps[q])} nums=${g.map((q) => nums[q])} f=${k > 4 ? 21 : 23} split=${k > 3} delay=${24 + i * 7} /></div>` : html`
+            <${Pop} delay=${24 + i * 7} style=${{ flex: "1 1 0", minWidth: 0, display: "grid", margin: forks.some(Boolean) ? "24px 0" : 0 }}>
+              <div data-fit style=${{ position: "relative", minHeight: s.strip ? 0 : forks.some(Boolean) ? 220 : s.spans ? 270 : 300, background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.14)", borderTop: `5px solid ${x.color}`, borderRadius: 18, padding: `${x.plain ? 22 : 31}px ${pad}px 16px` }}>
                 ${!x.plain && html`<span style=${{ position: "absolute", top: -25, left: pad, width: 46, height: 46, borderRadius: "50%", display: "grid", placeItems: "center", background: x.color, color: "#04060C", font: `600 25px/1 ${HEAD}` }}>${nums[i]}</span>`}
                 <div style=${{ minHeight: whoH, font: `600 ${whoF}px/1.13 ${HEAD}`, letterSpacing: "-0.02em", color: C.white }}>${x.who}</div>
                 <div style=${{ marginTop: 10, font: `400 ${doF}px/1.34 ${BODY}`, color: "rgba(255,255,255,.86)" }}><${Rich} text=${x.do} /></div>
               </div>
-            <//>
-          <//>`)}
+            <//>`}
+          <//>`; })}
         </div>
         ${timed && html`<${Fade} delay=${76} style=${{ position: "relative", display: "flex", gap }}>
           <div style=${{ position: "absolute", left: 0, right: 0, top: 9, height: 3, background: "rgba(255,255,255,.28)" }} />
@@ -712,6 +760,41 @@ function PLine({ s, meta, index, total }) {
           <span style=${{ width: 44, height: 44, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", background: C.amber, color: "#04060C", font: `600 24px/1 ${HEAD}` }}>${x.q ? "?" : x.ref || "!"}</span>
           ${x.label && html`<span style=${{ font: `600 24px/1.2 ${HEAD}`, color: C.amber, whiteSpace: "nowrap" }}>${x.label}</span>`}<span><${Rich} text=${x.text} /></span></div>`)}
       <//>`}
+    </div>
+    <${Footer} index=${index} total=${total} title=${meta.title} />
+  <//>`;
+}
+// ---------- p-branch: ortak baslangic, sonra alt alta farkli uzunlukta yollar; son baslangic kutusunun altindan okla aciklama. start: [step], ways: [[step], ...] (ilk adimda way), note: { color, rows: [{ label, text }] }, foots ----------
+function PBranch({ s, meta, index, total }) {
+  const SW = 268, K = s.start.length, most = Math.max(...s.ways.map((w) => w.length)), cx = (K - 1) * (SW + 48) + SW / 2, nc = s.note.color, p = useSpring(80, { damping: 200 });
+  return html`<${Frame} dark=${true}>
+    <div style=${{ position: "absolute", inset: 0, background: "rgba(5,8,16,.8)" }} />
+    <div data-body style=${{ ...PAD, top: 84 }}>
+      ${s.soru && html`<${Soru} />`}
+      <${Kicker} text=${s.kicker} delay=${2} />
+      <${RiseText} text=${s.title} delay=${6} stagger=${2} gradientWords=${0} style=${{ marginTop: 16, font: `600 60px/1.04 ${HEAD}`, letterSpacing: "-0.04em" }} />
+      <${TopBlock} s=${s} tight=${true} />
+      <div style=${{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", paddingTop: 34 }}>
+        <div style=${{ display: "flex", alignItems: "stretch", gap: 7 }}>
+          ${s.start.map((x, i) => html`<${React.Fragment} key=${i}>${i > 0 && html`<${StepArrow} color=${x.color} delay=${22 + i * 7} />`}
+            <${Pop} delay=${24 + i * 7} style=${{ width: SW, flexShrink: 0, display: "grid" }}><${StackCard} x=${x} n=${i + 1} f=${22} /><//><//>`)}
+          <${Fork} from=${1} to=${s.ways.length} colors=${s.ways.map((w) => w[0].color)} delay=${40} />
+          <div style=${{ flex: 1, minWidth: 0, display: "grid", gridAutoRows: "1fr", gap: 20 }}>
+            ${s.ways.map((w, k) => html`<div key=${k} style=${{ display: "flex", alignItems: "stretch", gap: 7 }}>
+              ${w.map((x, i) => html`<${React.Fragment} key=${i}>${i > 0 && html`<${StepArrow} color=${x.color} delay=${44 + k * 10 + i * 6} />`}
+                <div style=${{ flex: "1 1 0", minWidth: 0 }}><${WayStack} list=${[x]} nums=${[K + i + 1]} f=${20.5} split=${w.length > 1} delay=${46 + k * 10 + i * 6} /></div><//>`)}
+            </div>`)}
+          </div>
+        </div>
+        <svg width="26" height="34" viewBox="0 0 26 38" style=${{ marginLeft: cx - 13, opacity: p, flexShrink: 0 }}><path d="M13 3 V34 M3 23 L13 34 L23 23" fill="none" stroke=${nc} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <${Pop} delay=${84}><div data-fit style=${{ background: "rgba(16,21,31,.94)", border: `2px solid ${nc}`, borderRadius: 18, padding: "12px 22px 13px", display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 26, rowGap: 8, alignItems: "baseline" }}>
+          ${s.note.rows.map((q, i) => html`<${React.Fragment} key=${i}><div style=${{ font: `600 23px/1.25 ${HEAD}`, letterSpacing: "-0.02em", color: nc, whiteSpace: "nowrap" }}>${q.label}</div><div style=${{ font: `400 21px/1.32 ${BODY}`, color: "rgba(255,255,255,.9)" }}><${Rich} text=${q.text} /></div><//>`)}
+        </div><//>
+      </div>
+      ${(s.foots || []).length > 0 && html`<${Pop} delay=${90} style=${{ display: "flex", gap: 60, borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 12, marginTop: 12 }}>
+        ${s.foots.map((x, i) => html`<div key=${i} style=${{ display: "flex", gap: 14, alignItems: "center", font: `400 22px/1.3 ${BODY}`, color: "rgba(255,255,255,.82)" }}>
+          <span style=${{ width: 40, height: 40, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", background: C.amber, color: "#04060C", font: `600 23px/1 ${HEAD}` }}>${x.q ? "?" : "!"}</span>
+          ${x.label && html`<span style=${{ font: `600 24px/1.2 ${HEAD}`, color: C.amber, whiteSpace: "nowrap" }}>${x.label}</span>`}<span><${Rich} text=${x.text} /></span></div>`)}<//>`}
     </div>
     <${Footer} index=${index} total=${total} title=${meta.title} />
   <//>`;
@@ -795,21 +878,26 @@ function PPulse({ s, meta, index, total }) {
       <${RiseText} text=${s.title} delay=${6} stagger=${2} gradientWords=${0} style=${{ marginTop: 22, font: `600 64px/1.04 ${HEAD}`, letterSpacing: "-0.04em" }} />
       <${Fade} delay=${12} style=${{ marginTop: 14, font: `400 25px/1.38 ${BODY}`, color: "rgba(255,255,255,.88)" }}><${Rich} text=${s.lead} /><//>
       <div style=${{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-evenly" }}>
-        ${s.lanes.map((l, i) => { const d = 18 + i * 32; return html`<div key=${i} style=${{ display: "flex", gap: 34, alignItems: "stretch" }}>
-          <${Pop} delay=${d} x=${-24} y=${0} style=${{ width: 430, flexShrink: 0, display: "grid" }}><div data-fit style=${{ background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.14)", borderLeft: `6px solid ${l.color}`, borderRadius: 18, padding: "14px 20px" }}>
-            <div style=${{ font: `600 29px/1.1 ${HEAD}`, letterSpacing: "-0.03em", color: C.white, whiteSpace: "nowrap" }}><span style=${{ color: l.color, marginRight: 12 }}>${l.day}</span>${l.name}</div>
-            <div style=${{ marginTop: 6, font: `400 20px/1.3 ${BODY}`, color: "rgba(255,255,255,.78)" }}>${l.sub}</div>
-            <div style=${{ marginTop: 10, display: "grid", gap: 3 }}>${l.people.map((m, k) => html`<div key=${k} style=${{ display: "flex", gap: 11, font: `500 20px/1.28 ${BODY}`, color: C.white }}><span style=${{ width: 11, height: 11, borderRadius: "50%", flexShrink: 0, marginTop: 7, background: roleColor(m) }} />${m}</div>`)}</div></div><//>
-          <div style=${{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 12, paddingTop: 20 }}>
-            <div style=${{ flex: 1, display: "flex", alignItems: "stretch", gap: 7 }}>${l.steps.map((x, k) => html`<${React.Fragment} key=${k}>${k > 0 && html`<${StepArrow} color=${l.color} delay=${d + 4 + k * 7} />`}<${Pop} delay=${d + 6 + k * 7} style=${{ flex: "1 1 0", minWidth: 0, display: "grid" }}><${StackCard} x=${{ ...x, color: l.color }} n=${k + 1} f=${22} /><//><//>`)}</div>
-            <${Fade} delay=${d + 34} style=${{ font: `400 22px/1.3 ${BODY}`, color: C.white }}><span style=${{ font: `600 22px/1.3 ${HEAD}`, color: l.color, marginRight: 12 }}>Result</span><${Rich} text=${l.result} /><//>
-          </div></div>`; })}
+        ${s.lanes.map((l, i) => { const d = 18 + i * 32, cols = Math.max(...l.rooms.map((r) => r.people.length)); return html`<div key=${i} style=${{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 9 }}>
+          <${Pop} delay=${d} style=${{ display: "grid" }}><div data-fit style=${{ display: "flex", alignItems: "center", gap: 26, background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.14)", borderLeft: `6px solid ${l.color}`, borderRadius: 18, padding: "7px 20px" }}>
+            <div style=${{ width: 322, flexShrink: 0 }}>
+              <div style=${{ font: `600 29px/1.1 ${HEAD}`, letterSpacing: "-0.03em", color: C.white, whiteSpace: "nowrap" }}><span style=${{ color: l.color, marginRight: 12 }}>${l.day}</span>${l.name}</div>
+              <div style=${{ marginTop: 5, font: `400 20px/1.3 ${BODY}`, color: "rgba(255,255,255,.78)" }}>${l.sub}</div></div>
+            <div style=${{ flex: 1, minWidth: 0, display: "grid", gridTemplateColumns: `${l.rooms.length > 1 ? "68px " : ""}repeat(${cols}, auto)`, justifyContent: "space-between", columnGap: 10 }}>
+              ${l.rooms.map((r, k) => html`<${React.Fragment} key=${k}>${k > 0 && html`<div style=${{ gridColumn: "1 / -1", height: 1, background: "rgba(255,255,255,.18)" }} />`}${l.rooms.length > 1 && html`<div style=${{ padding: "4px 0", font: `600 22px/1.3 ${HEAD}`, color: l.color }}>${r.name}</div>`}
+                ${r.people.map((q, z) => html`<div key=${z} style=${{ display: "flex", alignItems: "center", gap: 8, padding: "4px 0", font: `500 ${l.rooms.length > 1 || cols > 5 ? 18.5 : 20}px/1.3 ${BODY}`, color: C.white, whiteSpace: "nowrap" }}><span style=${{ width: 11, height: 11, borderRadius: "50%", flexShrink: 0, background: roleColor(q) }} />${q}</div>`)}<//>`)}
+            </div></div><//>
+          <div style=${{ display: "flex", alignItems: "stretch", gap: 7 }}>${l.steps.map((x, k) => html`<${React.Fragment} key=${k}>${k > 0 && html`<${StepArrow} color=${l.color} delay=${d + 4 + k * 7} />`}<${Pop} delay=${d + 6 + k * 7} style=${{ flex: "1 1 0", minWidth: 0, display: "grid" }}><div data-fit style=${{ background: "rgba(16,21,31,.94)", border: "1px solid rgba(255,255,255,.14)", borderTop: `4px solid ${l.color}`, borderRadius: 16, padding: "9px 14px 10px" }}>
+            <div style=${{ display: "flex", alignItems: "center", gap: 10, font: `600 23px/1.1 ${HEAD}`, letterSpacing: "-0.03em", color: C.white }}><span style=${{ width: 34, height: 34, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", background: l.color, color: "#04060C", font: `600 20px/1 ${HEAD}`, letterSpacing: 0 }}>${k + 1}</span>${x.who}</div>
+            <div style=${{ marginTop: 6, font: `400 21px/1.28 ${BODY}`, color: "rgba(255,255,255,.88)" }}><${Rich} text=${x.do} /></div></div><//><//>`)}</div>
+          <${Fade} delay=${d + 34} style=${{ font: `400 21px/1.25 ${BODY}`, color: C.white }}><span style=${{ font: `600 21px/1.25 ${HEAD}`, color: l.color, marginRight: 12 }}>Result</span><${Rich} text=${l.result} /><//>
+        </div>`; })}
       </div>
-      <${Pop} delay=${84} style=${{ display: "grid", gridTemplateColumns: `repeat(${s.defs.length}, 1fr)`, gap: 34, borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 14 }}>
+      <${Pop} delay=${84} style=${{ display: "grid", gridTemplateColumns: "1fr .92fr 1.3fr", gap: 30, borderTop: "1px solid rgba(255,255,255,.2)", paddingTop: 12 }}>
         ${s.defs.map((x, i) => html`<div key=${i} style=${{ borderLeft: `5px solid ${x.color}`, paddingLeft: 16, font: `400 20px/1.32 ${BODY}`, color: "rgba(255,255,255,.84)" }}><div style=${{ font: `600 23px/1.2 ${HEAD}`, color: x.color }}>${x.name}<span style=${{ marginLeft: 12, font: `500 19px/1.2 ${BODY}`, color: C.white }}>${x.when}</span></div><${Rich} text=${x.text} /></div>`)}
       <//>
     </div>
     <${Footer} index=${index} total=${total} title=${meta.title} />
   <//>`;
 }
-registerSlideTypes({ "p-pulse": PPulse, "p-matrix": PMatrix, "p-flow": PFlow, "p-notes": PNotes, "p-table": PTable, "p-map": PMap, "p-cards": PCards, "p-raci": PRaci, "p-glossary": PGlossary, "p-week": PWeek, "p-line": PLine, "p-duty": PDuty, "p-attend": PAttend, "p-views": PViews, "p-rooms": PRooms, "p-limits": PLimits, "p-compare": PCompare, "p-merge": PMerge });
+registerSlideTypes({ "p-branch": PBranch, "p-pulse": PPulse, "p-matrix": PMatrix, "p-flow": PFlow, "p-notes": PNotes, "p-table": PTable, "p-map": PMap, "p-cards": PCards, "p-raci": PRaci, "p-glossary": PGlossary, "p-week": PWeek, "p-line": PLine, "p-duty": PDuty, "p-attend": PAttend, "p-views": PViews, "p-rooms": PRooms, "p-limits": PLimits, "p-compare": PCompare, "p-merge": PMerge });
